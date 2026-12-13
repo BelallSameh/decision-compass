@@ -1,0 +1,1275 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>مساعد القرار المالي</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Reem+Kufi:wght@500;600&display=swap">
+<style>
+/* Layout: a working desk — question bar on top, agent trace + figure check on the right (RTL start),
+   simulator and decision memo on the left; the memo is the paper document the minister reads. */
+:root {
+  --paper: #eef2f4;      /* desk */
+  --surface: #ffffff;    /* panels */
+  --sheet: #fbfcfc;      /* memo paper */
+  --ink: #12222b;
+  --muted: #566a74;
+  --line: #d3dde2;
+  --accent: #173b6c;     /* treasury navy: controls, headings */
+  --accent-soft: #e3ebf5;
+  --fig-bg: #f4e7c8;     /* verified figure (brass) */
+  --fig-ink: #5e4100;
+  --series: #257de0;     /* scenario */
+  --base: #98a3a9;       /* baseline reference (dashed) */
+  --band: rgba(37,125,224,.16);
+  --good: #1a7f37; --good-bg: #e2f2e6;
+  --bad: #b42318; --bad-bg: #fbe5e2;
+  --warn: #9a6700;
+  --f-display: "Reem Kufi", "IBM Plex Sans Arabic", Tahoma, sans-serif;
+  --f-body: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #0d161a; --surface: #142126; --sheet: #172830; --ink: #e5edf0; --muted: #93a6ae; --line: #26383f;
+  --accent: #8fb6ec; --accent-soft: #1c3048; --fig-bg: #3d3116; --fig-ink: #f3cf7a;
+  --series: #338ced; --base: #66767c; --band: rgba(51,140,237,.22);
+  --good: #4cc46b; --good-bg: #173322; --bad: #ff8a7a; --bad-bg: #3a1d1a; --warn: #e3b341; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #0d161a; --surface: #142126; --sheet: #172830; --ink: #e5edf0; --muted: #93a6ae; --line: #26383f;
+  --accent: #8fb6ec; --accent-soft: #1c3048; --fig-bg: #3d3116; --fig-ink: #f3cf7a;
+  --series: #338ced; --base: #66767c; --band: rgba(51,140,237,.22);
+  --good: #4cc46b; --good-bg: #173322; --bad: #ff8a7a; --bad-bg: #3a1d1a; --warn: #e3b341; color-scheme: dark }
+
+* { box-sizing: border-box }
+:root { direction: rtl }
+body { background: var(--paper); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 40px }
+.wrap { max-width: 1320px; margin: 0 auto; display: grid; gap: 16px }
+.num, .mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate }
+button { font: inherit; cursor: pointer }
+button:focus-visible, input:focus-visible, .fig:focus-visible, a:focus-visible { outline: 2px solid var(--series); outline-offset: 2px }
+a { color: var(--accent) }
+
+/* header */
+header.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block: 18px 4px }
+.brand h1 { font-family: var(--f-display); font-weight: 600; font-size: 28px; margin: 0; color: var(--accent); line-height: 1.2 }
+.brand p { margin: 2px 0 0; color: var(--muted); font-size: 13px }
+.chips { display: flex; flex-wrap: wrap; gap: 8px }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--surface);
+  border: 1px solid var(--line); font-size: 12.5px; color: var(--muted); white-space: nowrap }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); flex: none }
+
+/* ask bar */
+.ask { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; display: grid; gap: 10px }
+.ask form { display: flex; gap: 8px }
+.ask input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--sheet); color: var(--ink) }
+.btn { border: 0; border-radius: 8px; padding: 10px 18px; background: var(--accent); color: var(--surface); font-weight: 600 }
+.btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line) }
+.btn:disabled { opacity: .45; cursor: not-allowed }
+.examples { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.examples span { font-size: 12.5px; color: var(--muted) }
+.ex { border: 1px dashed var(--line); background: transparent; color: var(--ink); border-radius: 999px; padding: 3px 12px; font-size: 13px }
+.ex:hover { border-color: var(--accent); color: var(--accent) }
+.ex.trap { border-color: var(--warn); color: var(--warn) }
+
+/* grid */
+.main { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 16px; align-items: start }
+.side { display: grid; gap: 16px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px) }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; min-width: 0 }
+.panel h2 { font-family: var(--f-display); font-weight: 500; font-size: 17px; margin: 0 0 10px; color: var(--accent); display: flex; justify-content: space-between; gap: 8px; align-items: baseline }
+.panel h2 small { font-family: var(--f-body); font-size: 12px; color: var(--muted); font-weight: 400 }
+
+/* trace */
+ol.trace { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px }
+ol.trace li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--line) }
+ol.trace li:last-child { border-bottom: 0 }
+.st { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; margin-top: 3px; color: var(--surface) }
+.st.ok { background: var(--good) } .st.fail { background: var(--bad) } .st.wait { background: var(--warn) } .st.info { background: var(--accent) }
+.tl { display: flex; justify-content: space-between; gap: 8px; font-weight: 500 }
+.tl .mono { font-size: 11.5px; color: var(--muted); font-weight: 400 }
+.td { font-size: 12.5px; color: var(--muted) }
+.td code { font-family: var(--f-mono); font-size: 11.5px; background: var(--accent-soft); padding: 0 4px; border-radius: 4px; color: var(--ink) }
+.empty { color: var(--muted); font-size: 13px; margin: 0 }
+
+/* check */
+.check-sum { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; font-weight: 600; margin-bottom: 10px }
+.check-sum.ok { background: var(--good-bg); color: var(--good) } .check-sum.fail { background: var(--bad-bg); color: var(--bad) }
+.nums { display: flex; flex-wrap: wrap; gap: 4px; max-height: 132px; overflow: auto }
+.nums span { font-family: var(--f-mono); font-size: 11.5px; padding: 1px 6px; border-radius: 4px; background: var(--fig-bg); color: var(--fig-ink); direction: ltr }
+.nums span.bad { background: var(--bad-bg); color: var(--bad); text-decoration: line-through }
+.panel .btn.ghost { margin-top: 10px; width: 100%; font-size: 13px; padding: 8px }
+
+/* simulator */
+.levers { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 18px }
+.lever label { display: flex; justify-content: space-between; gap: 6px; font-size: 13px }
+.lever output { font-family: var(--f-mono); font-size: 13px; color: var(--accent); font-weight: 500; direction: ltr }
+.lever input[type=range] { width: 100%; accent-color: var(--series); direction: ltr }
+.lever .ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); direction: ltr; font-family: var(--f-mono) }
+.sim-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 12.5px; color: var(--muted) }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 14px 0 4px }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--sheet) }
+.kpi .k { font-size: 12.5px; color: var(--muted) }
+.kpi .v { font-family: var(--f-mono); font-size: 24px; font-weight: 500; direction: ltr; text-align: right; line-height: 1.3 }
+.kpi .d { font-size: 12px; direction: rtl }
+.kpi .d.better { color: var(--good) } .kpi .d.worse { color: var(--bad) } .kpi .d.flat { color: var(--muted) }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; margin-top: 12px }
+figure.chart { margin: 0; min-width: 0 }
+figure.chart figcaption { font-size: 13px; font-weight: 500; margin-bottom: 4px }
+figure.chart svg { width: 100%; height: auto; display: block; overflow: visible }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 10px }
+.legend i { display: inline-block; width: 18px; height: 0; vertical-align: middle; margin-inline-end: 6px; border-top: 2.5px solid var(--series) }
+.legend i.b { border-top: 2.5px dashed var(--base) } .legend i.t { border-top: 2px dotted var(--warn) } .legend i.r { border: 0; height: 10px; background: var(--band); border-radius: 2px }
+.axis text, .lbl { fill: var(--muted); font-family: var(--f-mono); font-size: 10.5px }
+.lbl.strong { fill: var(--ink); font-weight: 500 }
+.grid line { stroke: var(--line); stroke-width: 1 }
+.tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--surface); font-size: 12px; padding: 6px 9px; border-radius: 6px;
+  z-index: 30; max-width: 240px; line-height: 1.45 }
+details.tbl { margin-top: 10px; font-size: 13px }
+details.tbl summary { cursor: pointer; color: var(--accent) }
+.tblwrap { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: 12.5px; margin-top: 8px }
+th, td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap }
+td.n { font-family: var(--f-mono); direction: ltr; text-align: left; font-variant-numeric: tabular-nums }
+
+/* memo */
+.memo { background: var(--sheet); border: 1px solid var(--line); border-radius: 4px; padding: 26px 30px 22px; position: relative;
+  box-shadow: 0 1px 0 var(--line), 0 12px 24px -18px rgba(10,30,50,.35) }
+.memo-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; border-bottom: 2px solid var(--accent); padding-bottom: 10px; margin-bottom: 14px }
+.memo-head .org { font-size: 12.5px; color: var(--muted) }
+.memo-head .status { font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; align-self: start }
+.status.draft { background: var(--accent-soft); color: var(--accent) } .status.approved { background: var(--good-bg); color: var(--good) }
+.status.blocked { background: var(--bad-bg); color: var(--bad) }
+.memo h3 { font-family: var(--f-display); font-weight: 600; font-size: 22px; margin: 0 0 12px; line-height: 1.35; text-wrap: balance }
+.memo h4 { font-size: 14.5px; margin: 16px 0 6px; color: var(--accent) }
+.memo p { margin: 0 0 8px; max-width: 72ch }
+.memo ul { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; max-width: 72ch }
+.fig { background: var(--fig-bg); color: var(--fig-ink); border-radius: 3px; padding: 0 3px; font-family: var(--f-mono); font-size: .92em;
+  cursor: pointer; border-bottom: 1px dotted var(--fig-ink); direction: ltr; unicode-bidi: isolate; display: inline-block; line-height: 1.35 }
+.fig:hover, .fig.on { background: var(--fig-ink); color: var(--sheet) }
+.memo-foot { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted) }
+.notice { border-inline-start: 4px solid var(--warn); background: var(--surface); padding: 14px 16px; border-radius: 6px }
+.notice strong { display: block; margin-bottom: 4px }
+
+/* fact drawer */
+.drawer { position: fixed; inset-block: 0; inset-inline-end: 0; width: min(400px, 100%); background: var(--surface); border-inline-start: 1px solid var(--line);
+  z-index: 40; padding: calc(env(safe-area-inset-top, 0px) + 18px) max(18px, env(safe-area-inset-left, 0px)) calc(env(safe-area-inset-bottom, 0px) + 18px) 18px;
+  overflow-y: auto; box-shadow: 0 0 40px rgba(0,0,0,.18); transform: translateX(-105%); transition: transform .2s ease }
+.drawer.open { transform: none }
+.drawer h3 { margin: 0 0 4px; font-size: 16px }
+.drawer .big { font-family: var(--f-mono); font-size: 30px; direction: ltr; text-align: right; color: var(--fig-ink); background: var(--fig-bg); border-radius: 8px; padding: 6px 12px; margin: 10px 0 }
+.drawer dl { margin: 0; display: grid; gap: 10px; font-size: 13.5px }
+.drawer dt { color: var(--muted); font-size: 12px }
+.drawer dd { margin: 0 }
+.drawer .src { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: grid; gap: 2px; font-size: 12.5px }
+.drawer .src b { font-family: var(--f-mono); font-weight: 500 }
+.close { position: absolute; inset-inline-end: 14px; top: calc(env(safe-area-inset-top, 0px) + 12px); background: transparent; border: 1px solid var(--line); border-radius: 8px; width: 34px; height: 34px; color: var(--ink) }
+
+/* sources */
+.sources ol { margin: 0; padding-inline-start: 22px; display: grid; gap: 4px; font-size: 13px }
+.sources .note { font-size: 12.5px; color: var(--muted); margin-top: 10px }
+.sources table td:first-child { white-space: normal }
+footer { color: var(--muted); font-size: 12.5px; text-align: center; padding-top: 6px }
+
+@media (max-width: 900px) {
+  .main { grid-template-columns: minmax(0, 1fr) }
+  .side { position: static; order: 2 }
+  .memo { padding: 18px 16px }
+  .brand h1 { font-size: 23px }
+  .ask form { flex-direction: column }
+}
+@media (prefers-reduced-motion: reduce) { .drawer { transition: none } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>مساعد القرار المالي</h1>
+      <p>نموذج تجريبي للتحدي الثالث في هاكاثون المالية العامة · كلية الذكاء الاصطناعي، الأكاديمية العربية للعلوم والتكنولوجيا والنقل البحري</p>
+    </div>
+    <div class="chips">
+      <span class="chip"><span class="dot"></span>يعمل محليًا بالكامل · لا تغادر البيانات الجهاز</span>
+      <span class="chip">بيانات موازنة 2026/2027 · إصدار <span class="mono" id="dv"></span></span>
+      <span class="chip">المُخطِّط: قواعد محلية · النموذج اللغوي اختياري على DGX Spark</span>
+    </div>
+  </header>
+
+<style>
+#compass{max-width:880px;margin:24px auto 38px;padding:clamp(18px,4vw,38px);background:#fdfcf9;border:1px solid #cbd9d7;border-radius:24px;box-shadow:0 14px 40px #12364112;color:#163644}
+#compass header{display:flex;align-items:start;justify-content:space-between;gap:12px}
+#compass h2{font-size:clamp(25px,5vw,41px);line-height:1.2;margin:8px 0}
+#compass small{color:#47676b}#compass p{line-height:1.65}
+#compass button,#compass a.action{font:inherit;cursor:pointer;padding:9px 14px;border:1px solid #adc5c2;border-radius:12px;background:#fff;color:#16453f;text-decoration:none}
+#compass .primary{background:#126256!important;color:white!important;border-color:#126256!important}
+#compass button:disabled{opacity:.6;cursor:wait}
+#compass .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+#compass input{font:inherit;border:1px solid #adc5c2;border-radius:11px;background:white;padding:10px;color:#163644;min-width:0}
+#compass #dcInput{flex:1 1 210px}#compass #dcShock{width:100px}
+#dcReply{margin-top:18px;padding:16px;background:#edf5f2;border-inline-start:4px solid #126256;border-radius:12px}
+#dcReply[hidden]{display:none} #dcQuestion{font-weight:bold;overflow-wrap:anywhere}
+#compass a{color:#155c52}#memo{scroll-margin-top:20px}
+</style>
+<section id="compass" lang="ar" dir="rtl" aria-labelledby="dcTitle">
+<header><div><small id="dcTrack"></small><h2 id="dcTitle"></h2></div><button id="dcLang" type="button"></button></header>
+<p id="dcIntro"></p>
+<div class="row"><button id="dcOil" type="button"></button><button id="dcDebt" type="button"></button><button id="dcSources" type="button"></button></div>
+<form id="dcAsk" class="row"><input id="dcInput" maxlength="300" required><button id="dcSend" class="primary" type="submit"></button></form>
+<section id="dcReply" hidden><div id="dcQuestion"></div><p id="dcText" role="status"></p>
+<div id="dcEvidence"><a id="dcLink" href="#sources"></a><form id="dcRun"><p><label id="dcLabel" for="dcShock"></label> <input required id="dcShock" type="number" min="-30" max="30" step="1" placeholder="5" dir="ltr"></p><button id="dcRunBtn" class="primary" type="submit"></button></form></div>
+<div id="dcResults" hidden><p id="dcOutput" role="status"></p><div class="row"><a class="action" id="dcSim" href="#levers"></a><a class="action primary" id="dcMemo" href="#memo"></a></div></div></section>
+<p><small id="dcNote"></small></p>
+</section>
+  <section class="ask" aria-label="اسأل الوكيل">
+    <form id="askForm">
+      <input id="q" aria-label="سؤالك عن أثر إجراء مالي" autocomplete="off" value="ما أثر رفع ضريبة القيمة المضافة نقطة مئوية على الإيرادات والعجز خلال 3 سنوات؟">
+      <button class="btn" type="submit" id="askBtn">اسأل الوكيل</button>
+    </form>
+    <div class="examples">
+      <span>أسئلة جاهزة:</span>
+      <button class="ex" type="button">ما أثر رفع ضريبة القيمة المضافة نقطة مئوية على الإيرادات والعجز خلال 3 سنوات؟</button>
+      <button class="ex" type="button">ماذا لو خفضنا الدعم 10% ورفعنا الأجور 5%؟</button>
+      <button class="ex" type="button">ماذا لو رفع البنك المركزي الفائدة 200 نقطة أساس؟</button>
+      <button class="ex" type="button">ماذا لو تباطأ النمو نقطتين؟</button>
+      <button class="ex trap" type="button">ما أثر ذلك على البطالة في محافظة أسوان؟</button>
+    </div>
+  </section>
+
+  <div class="main">
+    <aside class="side">
+      <section class="panel" aria-live="polite">
+        <h2>خطوات الوكيل <small id="traceMeta"></small></h2>
+        <ol class="trace" id="trace"><li><span></span><p class="empty">اطرح سؤالًا ليظهر هنا كل ما يفعله الوكيل: الأداة التي استدعاها، ومدخلاتها، ونتيجتها.</p></li></ol>
+      </section>
+      <section class="panel">
+        <h2>مطابقة الأرقام <small>قبل أن يرى المحلل المذكرة</small></h2>
+        <div id="checkSum" class="check-sum ok"></div>
+        <div class="nums" id="checkNums"></div>
+        <button class="btn ghost" type="button" id="injectBtn">اختبار الحماية: نموذج لغوي يكتب رقمًا غير محسوب</button>
+      </section>
+    </aside>
+
+    <div style="display:grid;gap:16px;min-width:0">
+      <section class="panel" aria-label="المحاكي">
+        <h2>المحاكي <small>كل تغيير يعيد الحساب ويعيد كتابة المذكرة ومطابقتها</small></h2>
+        <div class="levers" id="levers"></div>
+        <div class="sim-actions">
+          <span id="runsNote"></span>
+          <button class="btn ghost" type="button" id="resetBtn" style="width:auto;margin:0">إعادة إلى موازنة 2026/2027</button>
+        </div>
+        <div class="kpis" id="kpis"></div>
+        <div class="charts">
+          <figure class="chart"><figcaption>العجز الكلي (% من الناتج)</figcaption><div id="chDef"></div></figure>
+          <figure class="chart"><figcaption>الدين إلى الناتج (%)</figcaption><div id="chDebt"></div></figure>
+          <figure class="chart"><figcaption>التغير في الإيرادات عن الأساس (مليار جنيه)</figcaption><div id="chRev"></div></figure>
+        </div>
+        <div class="legend"><span><i></i>السيناريو</span><span><i class="b"></i>موازنة 2026/2027 ومسارها</span><span><i class="r"></i>نطاق عدم اليقين</span><span><i class="t"></i>مستهدف الدين يونيو 2027 (78%)</span></div>
+        <details class="tbl"><summary>عرض الأرقام في جدول</summary><div class="tblwrap" id="tbl"></div></details>
+      </section>
+
+      <article class="memo" id="memo" aria-live="polite"></article>
+    </div>
+  </div>
+
+  <section class="panel sources" id="sources">
+    <h2>المصادر والافتراضات <small>كل رقم في المذكرة يعود إلى أحد هذه المصادر أو إلى معادلة النموذج</small></h2>
+    <ol id="srcList"></ol>
+    <details class="tbl"><summary>افتراضات النموذج ونطاقاتها</summary><div class="tblwrap" id="assump"></div></details>
+    <p class="note">البيانات مجمّعة من التغطية المنشورة للبيان المالي لموازنة 2026/2027 لأغراض العرض. يلزم مطابقة كل بند مع البيان المالي الرسمي ومراجعة الافتراضات من الاقتصادي في الفريق قبل التقديم. هذه أداة لدعم القرار وليست تقديرًا رسميًا لأي جهة حكومية.</p>
+  </section>
+  <footer>نموذج تجريبي · كلية الذكاء الاصطناعي بالعلمين · الأكاديمية العربية للعلوم والتكنولوجيا والنقل البحري</footer>
+</div>
+
+<aside class="drawer" id="drawer" aria-hidden="true" aria-label="مصدر الرقم">
+  <button class="close" type="button" id="closeDrawer" aria-label="إغلاق">✕</button>
+  <div id="drawerBody"></div>
+</aside>
+<div class="tip" id="tip" hidden></div>
+
+<script>window.FIA_DATA = {"dataset": "Egypt state budget FY2026/27 (July 2026 - June 2027), budget-sector baseline", "version": "2026-11-30", "currency": "EGP billion unless stated", "note": "Demo baseline assembled from public reporting of the FY2026/27 financial statement. Values marked derived are computed from the cited figures. Validate every line against the Ministry of Finance financial statement before submission.", "sources": {"S1": {"title": "Elwatan News: 5% primary surplus and 4.9% overall deficit in the new budget", "url": "https://www.elwatannews.com/news/details/8301189", "published": "2026"}, "S2": {"title": "Maspero: MoF targets EGP 3.5 tn tax revenue (financial statement FY2026/27)", "url": "https://www.maspero.eg/economy/2026/05/18/955434/", "published": "2026-05-18"}, "S3": {"title": "Al-Borsa: revenues EGP 4 tn, expenditures EGP 5.1 tn (financial statement to parliament)", "url": "https://www.alborsaanews.com/?p=1962839", "published": "2026-04"}, "S4": {"title": "Al-Borsa: interest payments about EGP 2.3 tn (9.4% of GDP); budget-sector debt 17.1 tn to 19.1 tn", "url": "https://www.alborsaanews.com/2026/04/07/1959865", "published": "2026-04-07"}, "S5": {"title": "Banker News: wages EGP 820.7 bn, government investment EGP 553.6 bn", "url": "https://banker.news/137875", "published": "2026-07-16"}, "S6": {"title": "Al-Dostor: EGP 832.3 bn for subsidies, grants and social benefits", "url": "https://www.dostor.org/print.aspx?id=5655369", "published": "2026"}, "S7": {"title": "Ahram Online: FY26/27 budget targets 5.4% growth, 9.3% inflation, 4.9% deficit", "url": "https://english.ahram.org.eg/NewsContent/3/12/565739/Business/Economy/Egypt-targets--GDP-growth,-lower-deficit-and-debt-.aspx", "published": "2026-04-11"}, "S8": {"title": "Ahram Online: 1pp change in domestic interest rates costs EGP 80-100 bn", "url": "https://english.ahram.org.eg/News/565961.aspx", "published": "2026-04"}, "S9": {"title": "Egypt Window: standard VAT rate 14%", "url": "https://www.egyptwindow.net/article/4902539/", "published": "2026"}, "S10": {"title": "Zawya / Arab Finance: debt-to-GDP target 78% by June 2027", "url": "https://www.zawya.com/en/economy/north-africa/egyptian-cabinet-approves-fy2026-27-budget-pvj0qhp1", "published": "2026-03-26"}}, "facts": {"revenue_total": {"value": 4000.0, "unit": "bn", "label_ar": "إجمالي الإيرادات العامة", "label_en": "Total public revenue", "source": "S3"}, "tax_total": {"value": 3529.0, "unit": "bn", "label_ar": "الإيرادات الضريبية", "label_en": "Tax revenue", "source": "S2"}, "vat_revenue": {"value": 1222.0, "unit": "bn", "label_ar": "حصيلة الضرائب على القيمة المضافة", "label_en": "VAT revenue", "source": "S2"}, "income_tax": {"value": 2027.0, "unit": "bn", "label_ar": "الضرائب على الدخل", "label_en": "Income taxes", "source": "S2"}, "vat_standard_rate": {"value": 14.0, "unit": "pct", "label_ar": "السعر العام لضريبة القيمة المضافة", "label_en": "Standard VAT rate", "source": "S9"}, "cash_deficit": {"value": 1121.0, "unit": "bn", "label_ar": "العجز النقدي", "label_en": "Cash deficit", "source": "S1"}, "net_fin_assets": {"value": 81.0, "unit": "bn", "label_ar": "صافي حيازة الأصول المالية", "label_en": "Net acquisition of financial assets", "source": "S1"}, "overall_deficit": {"value": 1203.0, "unit": "bn", "label_ar": "العجز الكلي", "label_en": "Overall deficit", "source": "S1"}, "overall_deficit_pct": {"value": 4.9, "unit": "pct_gdp", "label_ar": "العجز الكلي إلى الناتج", "label_en": "Overall deficit, % of GDP", "source": "S1"}, "expenditure_total": {"value": 5121.0, "unit": "bn", "label_ar": "إجمالي المصروفات", "label_en": "Total expenditure", "source": "S3", "derived": "revenue_total + cash_deficit (S1); reported as about 5.1 tn in S3"}, "interest": {"value": 2300.0, "unit": "bn", "label_ar": "فوائد الدين", "label_en": "Interest payments", "source": "S4"}, "wages": {"value": 820.7, "unit": "bn", "label_ar": "الأجور وتعويضات العاملين", "label_en": "Wages and compensation", "source": "S5"}, "subsidies_social": {"value": 832.3, "unit": "bn", "label_ar": "الدعم والمنح والمزايا الاجتماعية", "label_en": "Subsidies, grants and social benefits", "source": "S6"}, "investments": {"value": 553.6, "unit": "bn", "label_ar": "الاستثمارات الحكومية", "label_en": "Government investment", "source": "S5"}, "debt_end_fy26": {"value": 17100.0, "unit": "bn", "label_ar": "دين أجهزة الموازنة يونيو 2026", "label_en": "Budget-sector debt, June 2026", "source": "S4"}, "debt_end_fy27": {"value": 19100.0, "unit": "bn", "label_ar": "دين أجهزة الموازنة المستهدف يونيو 2027", "label_en": "Budget-sector debt target, June 2027", "source": "S4"}, "debt_target_pct": {"value": 78.0, "unit": "pct_gdp", "label_ar": "مستهدف الدين إلى الناتج يونيو 2027", "label_en": "Debt-to-GDP target, June 2027", "source": "S10"}, "real_growth": {"value": 5.4, "unit": "pct", "label_ar": "معدل النمو الحقيقي المستهدف", "label_en": "Target real GDP growth", "source": "S7"}, "inflation": {"value": 9.3, "unit": "pct", "label_ar": "التضخم المفترض", "label_en": "Assumed inflation", "source": "S7"}, "rate_cost_low": {"value": 80.0, "unit": "bn", "label_ar": "أثر نقطة فائدة (حد أدنى)", "label_en": "Cost of +1pp domestic rates (low)", "source": "S8"}, "rate_cost_high": {"value": 100.0, "unit": "bn", "label_ar": "أثر نقطة فائدة (حد أعلى)", "label_en": "Cost of +1pp domestic rates (high)", "source": "S8"}, "gdp_nominal": {"value": 24551.0, "unit": "bn", "label_ar": "الناتج المحلي الإجمالي الاسمي", "label_en": "Nominal GDP", "source": "S1", "derived": "overall_deficit / overall_deficit_pct (1203 / 4.9%); consistent with tax 3529 = 14.4% of GDP (S2)"}}, "assumptions": {"note": "Model assumptions, not official figures. The team economist must review these before submission.", "medium_term_real_growth": {"value": 5.4, "why": "FY2026/27 target held flat for FY2027/28-FY2028/29"}, "medium_term_inflation": {"value": 9.3, "why": "FY2026/27 assumption held flat"}, "stock_flow_adjustment_fy27": {"why": "calibrated so the baseline hits the official 19.1 tn debt target (valuation and other flows); zero in later years"}, "vat_efficiency": {"central": 0.75, "range": [0.6, 0.9], "why": "share of the mechanical VAT gain actually collected (exemptions, reduced rates, behavioural response)"}, "vat_cpi_share": {"value": 0.65, "why": "share of the CPI basket subject to the standard VAT rate"}, "vat_passthrough": {"central": 0.6, "range": [0.4, 0.8], "why": "share of a VAT change passed to consumer prices"}, "multiplier_tax": {"central": 0.2, "range": [0.1, 0.3], "why": "GDP loss per 1 EGP of indirect tax"}, "multiplier_transfers": {"central": 0.4, "range": [0.3, 0.6], "why": "GDP effect per 1 EGP of subsidies and social benefits"}, "multiplier_wages": {"central": 0.6, "range": [0.4, 0.8], "why": "GDP effect per 1 EGP of public wages"}, "rate_cost_per_pp": {"central": 90.0, "range": [80.0, 100.0], "why": "first-year interest cost of +1pp domestic rates (S8); 1.3x in later years as more debt reprices"}, "rate_growth_effect": {"central": 0.15, "range": [0.1, 0.25], "why": "real GDP level loss (%) per +1pp policy rate"}, "revenue_buoyancy": {"central": 1.0, "range": [0.9, 1.2], "why": "elasticity of revenue to nominal GDP"}}};</script>
+<script>/* Fiscal Insight Agent — browser core.
+ * A line-for-line port of the Python package (fia/model.py, nlu.py, facts.py,
+ * brief.py, verify.py and the offline planner in agent.py), so the demo runs
+ * with no server. tests/test_parity.py checks that both produce identical
+ * numbers and identical brief text. Change both together.
+ * FIA_DATA is injected by scripts/build_web.py from fia/data/*.json.
+ */
+(function (root) {
+  "use strict";
+  const DS = root.FIA_DATA;
+
+  // ------------------------------------------------------------------ datastore
+  const fact = (id) => {
+    const f = DS.facts[id];
+    if (!f) throw new Error("No data for '" + id + "'");
+    const s = DS.sources[f.source];
+    return { id, value: f.value, unit: f.unit, label_ar: f.label_ar, label_en: f.label_en,
+             source: { id: f.source, title: s.title, url: s.url }, derived: f.derived || null };
+  };
+  const v = (id) => DS.facts[id].value;
+
+  // ---------------------------------------------------------------------- model
+  const YEARS = ["2026/27", "2027/28", "2028/29"];
+  const LEVER_LIMITS = { vat_pp: [-4, 4], subsidies_pct: [-30, 30], wages_pct: [-20, 20], rate_pp: [-6, 6], growth_pp: [-3, 3] };
+  const LEVERS = Object.keys(LEVER_LIMITS);
+  const UNCERTAIN = ["vat_efficiency", "multiplier_tax", "multiplier_transfers", "multiplier_wages",
+                     "rate_cost_per_pp", "rate_growth_effect", "revenue_buoyancy"];
+  const OUTPUTS = ["gdp", "real_growth", "inflation", "revenue", "vat_revenue", "primary_expenditure", "interest",
+                   "overall_deficit", "deficit_pct", "primary_balance_pct", "debt", "debt_pct",
+                   "measure_vat", "measure_spending", "measure_interest"];
+
+  function clampLevers(lv) {
+    const out = {};
+    for (const k of LEVERS) {
+      const [lo, hi] = LEVER_LIMITS[k];
+      out[k] = Math.max(lo, Math.min(hi, Number((lv || {})[k] || 0)));
+    }
+    return out;
+  }
+
+  function centralParams() {
+    const a = DS.assumptions, p = {};
+    for (const k of UNCERTAIN) p[k] = a[k].central;
+    p.vat_passthrough = a.vat_passthrough.central;
+    return p;
+  }
+
+  function _run(lv, p) {
+    const a = DS.assumptions;
+    const g = v("real_growth") / 100, pi = v("inflation") / 100;
+    const g_mt = a.medium_term_real_growth.value / 100, pi_mt = a.medium_term_inflation.value / 100;
+    const y1 = v("gdp_nominal");
+    const rev1 = v("revenue_total"), vat1 = v("vat_revenue");
+    const int1 = v("interest");
+    const prim1 = v("expenditure_total") - int1;
+    const nfa1 = v("net_fin_assets");
+    const wages1 = v("wages"), subs1 = v("subsidies_social");
+    const debt0 = v("debt_end_fy26");
+    const eff_rate = int1 / debt0;
+    const vat_rate = v("vat_standard_rate");
+    const base_def1 = prim1 + int1 + nfa1 - rev1;
+    const sfa1 = v("debt_end_fy27") - debt0 - base_def1;
+    const cpi_share = a.vat_cpi_share.value;
+    const price_level = p.vat_passthrough * cpi_share * lv.vat_pp / (100 + vat_rate) * 100;
+
+    const rows = [], levels = [];
+    let ybase = y1, debt_prev = debt0, growth_factor = 1.0;
+    for (let t = 0; t < YEARS.length; t++) {
+      if (t > 0) ybase = ybase * (1 + g_mt) * (1 + pi_mt);
+      const scale = ybase / y1;
+      const g_t = t === 0 ? g : g_mt, pi_t = t === 0 ? pi : pi_mt;
+      const rev_b = rev1 * scale, vat_b = vat1 * scale, prim_b = prim1 * scale;
+      const nfa = nfa1 * scale, wages = wages1 * scale, subs = subs1 * scale;
+      const d_vat = vat_b * p.vat_efficiency * lv.vat_pp / vat_rate;
+      const d_subs = subs * lv.subsidies_pct / 100;
+      const d_wages = wages * lv.wages_pct / 100;
+      let level = (-p.multiplier_tax * d_vat + p.multiplier_transfers * d_subs + p.multiplier_wages * d_wages) / ybase * 100;
+      level -= p.rate_growth_effect * lv.rate_pp;
+      growth_factor *= (1 + g_t + lv.growth_pp / 100) / (1 + g_t);
+      const y = ybase * (1 + level / 100) * growth_factor * (1 + price_level / 100);
+      const ratio = y / ybase;
+      let rev = (rev_b - vat_b) * Math.pow(ratio, p.revenue_buoyancy);
+      const vat = vat_b * Math.pow(ratio, p.revenue_buoyancy) + d_vat * ratio;
+      rev += vat;
+      const prim = prim_b + d_subs + d_wages;
+      const rate_cost = p.rate_cost_per_pp * (t === 0 ? 1.0 : 1.3) * scale;
+      const interest = (t === 0 ? int1 : eff_rate * debt_prev) + rate_cost * lv.rate_pp;
+      const deficit = prim + interest + nfa - rev;
+      const debt = debt_prev + deficit + (t === 0 ? sfa1 : 0.0);
+      const prevLevel = levels.length ? levels[levels.length - 1] : 0;
+      rows.push({
+        year: YEARS[t], gdp: y,
+        real_growth: ((1 + g_t + lv.growth_pp / 100) * (1 + level / 100) / (1 + prevLevel / 100) - 1) * 100,
+        inflation: (pi_t * 100 + (t === 0 ? price_level : 0.0)),
+        revenue: rev, vat_revenue: vat, primary_expenditure: prim, interest,
+        overall_deficit: deficit, deficit_pct: deficit / y * 100,
+        primary_balance_pct: (rev - prim) / y * 100,
+        debt, debt_pct: debt / y * 100,
+        measure_vat: d_vat, measure_spending: d_subs + d_wages, measure_interest: rate_cost * lv.rate_pp,
+      });
+      levels.push(level);
+      debt_prev = debt;
+    }
+    return rows;
+  }
+
+  function runScenario(levers) {
+    const lv = clampLevers(levers);
+    const p0 = centralParams();
+    const zero = clampLevers({});
+    const base = _run(zero, p0), central = _run(lv, p0);
+    const bounds = UNCERTAIN.map((k) => DS.assumptions[k].range);
+    const low = YEARS.map(() => Object.fromEntries(OUTPUTS.map((k) => [k, Infinity])));
+    const high = YEARS.map(() => Object.fromEntries(OUTPUTS.map((k) => [k, -Infinity])));
+    let runs = 0;
+    const n = UNCERTAIN.length;
+    // Same order as itertools.product: first parameter varies slowest.
+    for (let mask = 0; mask < (1 << n); mask++) {
+      const p = Object.assign({}, p0);
+      for (let i = 0; i < n; i++) p[UNCERTAIN[i]] = bounds[i][(mask >> (n - 1 - i)) & 1];
+      const rows = _run(lv, p);
+      rows.forEach((row, t) => { for (const k of OUTPUTS) { low[t][k] = Math.min(low[t][k], row[k]); high[t][k] = Math.max(high[t][k], row[k]); } });
+      runs++;
+    }
+    for (let t = 0; t < YEARS.length; t++) for (const k of OUTPUTS) {
+      low[t][k] = Math.min(low[t][k], central[t][k]);
+      high[t][k] = Math.max(high[t][k], central[t][k]);
+    }
+    return { levers: lv, years: YEARS, baseline: base, central, low, high, runs: runs + 2, data_version: DS.version, params: p0 };
+  }
+
+  // ------------------------------------------------------------------------ nlu
+  const AR_MAP = { "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9", "٫": ".", "٬": "," };
+  const LEVER_PATTERNS = {
+    vat_pp: "القيمة المضافة|القيمه المضافه|ضريبة المبيعات|\\bvat\\b|value[- ]added",
+    rate_pp: "سعر الفائدة|أسعار الفائدة|اسعار الفائدة|الفائدة|الفائده|interest rate|policy rate|\\brates?\\b",
+    subsidies_pct: "الدعم|المزايا الاجتماعية|الحماية الاجتماعية|subsid|social benefit",
+    wages_pct: "الأجور|الاجور|المرتبات|الرواتب|wage|salar",
+    growth_pp: "النمو|نمو|growth|ركود|recession|slowdown",
+  };
+  const SLOW = "تباطؤ|تباطأ|يتباطأ|ركود|انكماش|recession|slow";
+  const UP = "رفع|ارفع|يرفع|زيادة|زياده|زيد|ارتفاع|ارتفع|تشديد|raise|increase|hike|higher|up\\b|add";
+  const DOWN = "خفض|خفّض|اخفض|تخفيض|تقليل|قلل|تراجع|انخفاض|خفض|تيسير|إلغاء|الغاء|تباطؤ|ركود|cut|reduce|lower|decrease|slow|recession|drop|fall";
+  const OUT_OF_SCOPE = [
+    ["البطالة|بطالة|unemployment|jobless", "البطالة"],
+    ["محافظة|محافظات|أسوان|اسوان|الإسكندرية|الاسكندرية|الأقصر|governorate|aswan|alexandria", "البيانات على مستوى المحافظات"],
+    ["سعر الصرف|الدولار|exchange rate|\\bfx\\b|devaluation", "سعر الصرف"],
+    ["البورصة|الأسهم|stock market|equities", "البورصة"],
+    ["الفقر|poverty", "معدلات الفقر"],
+  ];
+  const WORD_NUMBERS = [["نقطتين", 2], ["نقطتان", 2], ["نقطة ونصف", 1.5], ["نصف نقطة", 0.5], ["ربع نقطة", 0.25],
+    ["ثلاث نقاط", 3], ["ثلاثة نقاط", 3], ["أربع نقاط", 4], ["اربع نقاط", 4],
+    ["one point", 1], ["two points", 2], ["half a point", 0.5], ["a point", 1]];
+  const COVERAGE_AR = "يغطي النظام حاليًا: سعر ضريبة القيمة المضافة، الدعم والمزايا الاجتماعية، " +
+    "الأجور، أسعار الفائدة المحلية، وصدمات النمو، وأثرها على الإيرادات والعجز والدين.";
+
+  const normalise = (text) => text.replace(/[٠-٩٫٬]/g, (c) => AR_MAP[c]).toLowerCase().replace(/[ًٌٍَُِّْ]/g, "");
+  const search = (pat, s) => new RegExp(pat).exec(s);
+
+  function quantity(w) {
+    for (const [ph, val] of WORD_NUMBERS) if (w.includes(ph)) return val;
+    let m = /(\d+(?:\.\d+)?)\s*(نقطة أساس|نقاط أساس|bps|basis)/.exec(w);
+    if (m) return parseFloat(m[1]) / 100;
+    m = /(\d+(?:\.\d+)?)\s*(%|٪|في المائة|بالمائة|نقطة|نقاط|pp\b|points?|percent)/.exec(w);
+    if (m) return parseFloat(m[1]);
+    m = /(?:بمقدار|بنسبة|بنحو|by)\s*(\d+(?:\.\d+)?)/.exec(w);
+    if (m) return parseFloat(m[1]);
+    if (/نقطة|point/.test(w)) return 1.0;
+    const re = /(\d+(?:\.\d+)?)(\s*(سنوات|سنة|أعوام|عام|years?|months?|شهر))?/g;
+    while ((m = re.exec(w))) if (!m[2]) return parseFloat(m[1]);
+    return null;
+  }
+
+  function parseQuestion(text) {
+    const t = normalise(text);
+    const out = { levers: {}, matched: [], out_of_scope: null, needs_clarification: false };
+    for (const [pat, label] of OUT_OF_SCOPE) if (search(pat, t)) { out.out_of_scope = label; return out; }
+    const hits = [], taken = [];
+    for (const lever of LEVERS_ORDER) {
+      const re = new RegExp(LEVER_PATTERNS[lever], "g");
+      let m;
+      while ((m = re.exec(t))) {
+        const st = m.index;
+        if (taken.some(([s, e]) => s <= st && st < e)) continue;
+        hits.push([st, st + m[0].length, lever]);
+        taken.push([st, st + m[0].length]);
+        break;
+      }
+    }
+    hits.sort((x, y) => x[0] - y[0]);
+    hits.forEach(([s, e, lever], i) => {
+      const lo = i > 0 ? hits[i - 1][1] : 0;
+      const hi = i + 1 < hits.length ? hits[i + 1][0] : t.length;
+      const before = t.slice(lo, s), after = t.slice(e, hi);
+      let up = search(UP, before) || search(UP, after);
+      let down = search(DOWN, before) || search(DOWN, after);
+      if (lever === "growth_pp") {
+        const ctx = t.slice(Math.max(0, s - 14), e + 14);
+        if (search(SLOW, ctx)) { down = true; up = null; }
+        else if (/تسارع|تسارعَ|accelerat|faster/.test(ctx)) { up = true; down = null; }
+      }
+      if (!up && !down) return;
+      let sign;
+      if (up === true || down === true) sign = down ? -1.0 : 1.0;
+      else {
+        const cands = [];
+        for (const [pat, sg] of [[UP, 1.0], [DOWN, -1.0]]) {
+          for (const mm of before.matchAll(new RegExp(pat, "g"))) cands.push([s - (lo + mm.index + mm[0].length), sg]);
+          for (const mm of after.matchAll(new RegExp(pat, "g"))) cands.push([mm.index, sg]);
+        }
+        cands.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+        sign = cands.length ? cands[0][1] : 1.0;
+      }
+      let q = quantity(after);
+      if (q === null) q = quantity(before);
+      if (q === null) q = ["vat_pp", "rate_pp", "growth_pp"].includes(lever) ? 1.0 : 10.0;
+      out.levers[lever] = Math.round(sign * q * 1e4) / 1e4;
+      out.matched.push(lever);
+    });
+    if (!Object.keys(out.levers).length) out.needs_clarification = true;
+    return out;
+  }
+  // Python iterates the LEVER_PATTERNS dict in insertion order.
+  const LEVERS_ORDER = ["vat_pp", "rate_pp", "subsidies_pct", "wages_pct", "growth_pp"];
+
+  // ---------------------------------------------------------------------- facts
+  const MODEL_STEPS = {
+    deficit: "العجز الكلي = المصروفات الأولية + الفوائد + صافي حيازة الأصول المالية − الإيرادات",
+    debt: "الدين(t) = الدين(t−1) + العجز الكلي(t) + تسويات أخرى (سنة الأساس فقط)",
+    vat: "أثر الضريبة = حصيلة القيمة المضافة × كفاءة التحصيل × (التغير في السعر ÷ 14)",
+    spending: "أثر الإنفاق = البند في الموازنة × نسبة التغير",
+    interest: "أثر الفائدة = 80–100 مليار جنيه لكل نقطة مئوية في السنة الأولى، ×1.3 في السنوات التالية",
+    growth: "الأثر على الناتج = المضاعف × حجم الإجراء ÷ الناتج",
+    inflation: "الأثر السعري = نسبة التمرير × وزن السلع الخاضعة × التغير في السعر ÷ 114",
+    revenue: "الإيرادات تتحرك مع الناتج الاسمي بمرونة (Buoyancy) + أثر إجراء الضريبة",
+    lever: "مُدخل من سؤال المستخدم",
+    baseline: "من الموازنة المعتمدة 2026/2027",
+  };
+
+  // Python-compatible fixed-point formatting (round-half-even on exact ties).
+  // toFixed(100) gives the exact decimal expansion of the double, so a tie is
+  // detected exactly; JS rounds ties up, Python rounds them to even.
+  function toFixedPy(x, d) {
+    const [ip, fp] = Math.abs(x).toFixed(100).split(".");
+    if (/^50*$/.test(fp.slice(d))) {
+      let n = BigInt(ip + fp.slice(0, d));
+      if (n % 2n === 1n) n += 1n;
+      const str = n.toString().padStart(d + 1, "0");
+      return (x < 0 ? "-" : "") + (d ? str.slice(0, -d) + "." + str.slice(-d) : str);
+    }
+    return x.toFixed(d);
+  }
+  function groupThousands(s) {
+    const [i, dec] = s.split(".");
+    return i.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (dec !== undefined ? "." + dec : "");
+  }
+  function fmt(value, unit) {
+    if (unit === "year") return String(value);
+    if (unit === "bn") {
+      const av = Math.abs(value);
+      const s = groupThousands(av >= 100 ? toFixedPy(av, 0) : toFixedPy(av, 1));
+      return (value < 0 ? "-" : "") + s;
+    }
+    const s = toFixedPy(value, 1);
+    return s === "-0.0" ? "-0.0" : s;
+  }
+
+  function buildFacts(result) {
+    const items = {};
+    const add = (fid, value, unit, label, step, inputs = [], year = null, absDisplay = false) => {
+      const shown = absDisplay && typeof value === "number" ? Math.abs(value) : value;
+      const srcs = [...new Set(inputs.filter((i) => DS.facts[i]).map((i) => DS.facts[i].source))].sort();
+      items[fid] = { id: fid, value, shown, unit, label, text: unit !== "year" ? fmt(shown, unit) : String(value),
+                     step: MODEL_STEPS[step] || step, inputs: [...inputs], year, sources: srcs };
+    };
+    const yrs = result.years, b = result.baseline, c = result.central, lo = result.low, hi = result.high, lv = result.levers;
+    yrs.forEach((y, i) => add("year" + (i + 1), y, "year", "السنة المالية " + y, "lever"));
+    if (lv.vat_pp) {
+      add("lever_vat", lv.vat_pp, "pp", "التغير في سعر القيمة المضافة", "lever", [], null, true);
+      add("vat_rate_base", v("vat_standard_rate"), "pct", "السعر العام الحالي", "baseline", ["vat_standard_rate"]);
+      add("vat_rate_new", v("vat_standard_rate") + lv.vat_pp, "pct", "السعر الجديد", "lever", ["vat_standard_rate"]);
+      add("vat_base_bn", v("vat_revenue"), "bn", "حصيلة القيمة المضافة بالموازنة", "baseline", ["vat_revenue"]);
+      add("measure_vat_y1", c[0].measure_vat, "bn", "حصيلة الإجراء في السنة الأولى", "vat", ["vat_revenue", "vat_standard_rate"], yrs[0], true);
+      add("measure_vat_lo_y1", lo[0].measure_vat, "bn", "حصيلة الإجراء – الحد الأدنى", "vat", ["vat_revenue"], yrs[0], true);
+      add("measure_vat_hi_y1", hi[0].measure_vat, "bn", "حصيلة الإجراء – الحد الأعلى", "vat", ["vat_revenue"], yrs[0], true);
+      add("inflation_effect_y1", c[0].inflation - b[0].inflation, "pp", "الأثر على التضخم", "inflation", ["vat_standard_rate", "inflation"], yrs[0], true);
+    }
+    if (lv.subsidies_pct) {
+      add("lever_subs", lv.subsidies_pct, "pct", "التغير في الدعم والمزايا الاجتماعية", "lever", [], null, true);
+      add("subs_base_bn", v("subsidies_social"), "bn", "مخصصات الدعم والمزايا الاجتماعية", "baseline", ["subsidies_social"]);
+    }
+    if (lv.wages_pct) {
+      add("lever_wages", lv.wages_pct, "pct", "التغير في الأجور", "lever", [], null, true);
+      add("wages_base_bn", v("wages"), "bn", "مخصصات الأجور", "baseline", ["wages"]);
+    }
+    if (lv.subsidies_pct || lv.wages_pct)
+      add("measure_spending_y1", c[0].measure_spending, "bn", "التغير في الإنفاق في السنة الأولى", "spending", ["subsidies_social", "wages"], yrs[0], true);
+    if (lv.rate_pp) {
+      add("lever_rate", lv.rate_pp, "pp", "التغير في أسعار الفائدة المحلية", "lever", [], null, true);
+      add("measure_interest_y1", c[0].measure_interest, "bn", "التغير في فاتورة الفوائد في السنة الأولى", "interest", ["interest", "rate_cost_low", "rate_cost_high"], yrs[0], true);
+      add("interest_base_bn", v("interest"), "bn", "فوائد الدين بالموازنة", "baseline", ["interest"]);
+    }
+    if (lv.growth_pp) add("lever_growth", lv.growth_pp, "pp", "صدمة النمو السنوية", "lever", [], null, true);
+    const dpi = ["revenue_total", "expenditure_total", "interest", "net_fin_assets", "gdp_nominal"];
+    add("def_base_y1", b[0].deficit_pct, "pct_gdp", "العجز الكلي في الموازنة", "baseline", ["overall_deficit_pct"], yrs[0]);
+    add("def_scen_y1", c[0].deficit_pct, "pct_gdp", "العجز الكلي بعد الإجراء", "deficit", dpi, yrs[0]);
+    add("def_change_y1", c[0].deficit_pct - b[0].deficit_pct, "pp", "التغير في العجز", "deficit", dpi, yrs[0], true);
+    add("def_lo_y1", lo[0].deficit_pct, "pct_gdp", "العجز – الحد الأدنى", "deficit", dpi, yrs[0]);
+    add("def_hi_y1", hi[0].deficit_pct, "pct_gdp", "العجز – الحد الأعلى", "deficit", dpi, yrs[0]);
+    add("def_base_y3", b[2].deficit_pct, "pct_gdp", "العجز في السيناريو الأساسي", "deficit", dpi, yrs[2]);
+    add("def_scen_y3", c[2].deficit_pct, "pct_gdp", "العجز بعد الإجراء", "deficit", dpi, yrs[2]);
+    add("rev_change_y1", c[0].revenue - b[0].revenue, "bn", "التغير في الإيرادات", "revenue", ["revenue_total", "vat_revenue"], yrs[0], true);
+    const di = ["debt_end_fy26", "debt_end_fy27", "gdp_nominal"];
+    add("debt_base_y1", b[0].debt_pct, "pct_gdp", "الدين إلى الناتج في الموازنة", "baseline", ["debt_target_pct"], yrs[0]);
+    add("debt_scen_y1", c[0].debt_pct, "pct_gdp", "الدين إلى الناتج بعد الإجراء", "debt", di, yrs[0]);
+    add("debt_base_y3", b[2].debt_pct, "pct_gdp", "الدين في السيناريو الأساسي", "debt", di, yrs[2]);
+    add("debt_scen_y3", c[2].debt_pct, "pct_gdp", "الدين بعد الإجراء", "debt", di, yrs[2]);
+    add("debt_lo_y3", lo[2].debt_pct, "pct_gdp", "الدين – الحد الأدنى", "debt", di, yrs[2]);
+    add("debt_hi_y3", hi[2].debt_pct, "pct_gdp", "الدين – الحد الأعلى", "debt", di, yrs[2]);
+    add("debt_change_y3", c[2].debt_pct - b[2].debt_pct, "pp", "التغير في نسبة الدين", "debt", di, yrs[2], true);
+    add("growth_scen_y1", c[0].real_growth, "pct", "النمو الحقيقي بعد الإجراء", "growth", ["real_growth"], yrs[0]);
+    add("growth_change_y1", c[0].real_growth - b[0].real_growth, "pp", "الأثر على النمو", "growth", ["real_growth"], yrs[0], true);
+    add("debt_target", v("debt_target_pct"), "pct_gdp", "مستهدف الدين يونيو 2027", "baseline", ["debt_target_pct"]);
+    add("runs", result.runs, "count", "عدد عمليات المحاكاة", "عدد تركيبات حدود المعاملات + المسار المركزي والأساسي");
+    items.runs.text = String(result.runs);
+    return items;
+  }
+
+  // ---------------------------------------------------------------------- brief
+  const TOKEN = /\{\{([a-z0-9_]+)\}\}/g;
+  const dir = (x, up, down, flat = "دون تغيير يُذكر") => (Math.abs(x) < 0.05 ? flat : x > 0 ? up : down);
+
+  function draftTemplate(f, levers) {
+    const sections = [], parts = [];
+    if (levers.vat_pp) parts.push((levers.vat_pp > 0 ? "رفع" : "خفض") + " ضريبة القيمة المضافة");
+    if (levers.subsidies_pct) parts.push((levers.subsidies_pct > 0 ? "زيادة" : "خفض") + " الدعم والمزايا الاجتماعية");
+    if (levers.wages_pct) parts.push((levers.wages_pct > 0 ? "زيادة" : "خفض") + " الأجور");
+    if (levers.rate_pp) parts.push((levers.rate_pp > 0 ? "رفع" : "خفض") + " أسعار الفائدة");
+    if (levers.growth_pp) parts.push((levers.growth_pp > 0 ? "تسارع" : "تباطؤ") + " النمو");
+    const title = parts.length ? "مذكرة قرار: أثر " + parts.join(" مع ") : "مذكرة قرار: السيناريو الأساسي";
+
+    const dchg = f.def_change_y1.value;
+    const headline = "يُقدَّر أن " + (Math.abs(dchg) >= 0.05 ? (dchg < 0 ? "يتراجع" : "يرتفع") : "يستقر") + " العجز الكلي في " +
+      "{{year1}} من {{def_base_y1}}% إلى {{def_scen_y1}}% من الناتج" +
+      (Math.abs(dchg) >= 0.05 ? " (بفارق {{def_change_y1}} نقطة مئوية)" : "") +
+      "، مع نطاق ثقة بين {{def_lo_y1}}% و{{def_hi_y1}}%. وتصل نسبة الدين إلى الناتج في {{year3}} إلى " +
+      "{{debt_scen_y3}}% مقابل {{debt_base_y3}}% في السيناريو الأساسي.";
+    sections.push({ h: "الخلاصة", p: [headline] });
+
+    const m = [];
+    if (levers.vat_pp) m.push((levers.vat_pp > 0 ? "رفع" : "خفض") +
+      " السعر العام لضريبة القيمة المضافة بمقدار {{lever_vat}} نقطة مئوية (من {{vat_rate_base}}% إلى {{vat_rate_new}}%). " +
+      "تبلغ حصيلة الضريبة في الموازنة {{vat_base_bn}} مليار جنيه، ويُقدَّر أثر الإجراء بنحو {{measure_vat_y1}} مليار جنيه " +
+      "في السنة الأولى (بين {{measure_vat_lo_y1}} و{{measure_vat_hi_y1}} مليار جنيه حسب كفاءة التحصيل).");
+    if (levers.subsidies_pct) m.push((levers.subsidies_pct > 0 ? "زيادة" : "خفض") +
+      " مخصصات الدعم والمنح والمزايا الاجتماعية ({{subs_base_bn}} مليار جنيه) بنسبة {{lever_subs}}%.");
+    if (levers.wages_pct) m.push((levers.wages_pct > 0 ? "زيادة" : "خفض") +
+      " بند الأجور وتعويضات العاملين ({{wages_base_bn}} مليار جنيه) بنسبة {{lever_wages}}%.");
+    if (f.measure_spending_y1) m.push("صافي " + dir(f.measure_spending_y1.value, "الزيادة", "الخفض", "التغير") +
+      " في الإنفاق الأولي في السنة الأولى: {{measure_spending_y1}} مليار جنيه.");
+    if (levers.rate_pp) m.push((levers.rate_pp > 0 ? "رفع" : "خفض") +
+      " أسعار الفائدة المحلية بمقدار {{lever_rate}} نقطة مئوية؛ تتغير فاتورة الفوائد ({{interest_base_bn}} مليار جنيه) " +
+      "بنحو {{measure_interest_y1}} مليار جنيه في السنة الأولى، ويزداد الأثر لاحقًا مع إعادة تسعير الدين.");
+    if (levers.growth_pp) m.push((levers.growth_pp > 0 ? "تسارع" : "تباطؤ") +
+      " النمو الحقيقي بمقدار {{lever_growth}} نقطة مئوية سنويًا مقارنة بمستهدف الموازنة.");
+    if (m.length) sections.push({ h: "الإجراء المقترح", p: m });
+
+    const rchg = f.rev_change_y1.value, gchg = f.growth_change_y1.value;
+    const k = [
+      "الإيرادات العامة في {{year1}}: " + dir(rchg, "زيادة", "انخفاض") + (Math.abs(rchg) >= 0.05 ? " بنحو {{rev_change_y1}} مليار جنيه." : "."),
+      "النمو الحقيقي في {{year1}}: {{growth_scen_y1}}% (" + dir(gchg, "أعلى", "أقل", "دون تغيير") +
+        (Math.abs(gchg) >= 0.05 ? " بمقدار {{growth_change_y1}} نقطة مئوية)." : ")."),
+    ];
+    if (f.inflation_effect_y1) k.push("أثر سعري لمرة واحدة على التضخم بنحو {{inflation_effect_y1}} نقطة مئوية في {{year1}}.");
+    k.push("العجز في {{year3}}: {{def_scen_y3}}% من الناتج مقابل {{def_base_y3}}% في السيناريو الأساسي.");
+    const dch3 = f.debt_change_y3.value;
+    k.push("الدين إلى الناتج في {{year3}}: {{debt_scen_y3}}% (بين {{debt_lo_y3}}% و{{debt_hi_y3}}%)، " +
+      dir(dch3, "أعلى", "أقل", "قريبًا من السيناريو الأساسي") + (Math.abs(dch3) >= 0.05 ? " بمقدار {{debt_change_y3}} نقطة مئوية." : "."));
+    sections.push({ h: "الآثار الرئيسية", p: k });
+
+    const c = [];
+    const dy1 = f.debt_scen_y1.value, tgt = f.debt_target.value;
+    if (dy1 <= tgt + 0.05) c.push("يبقى الدين في {{year1}} ({{debt_scen_y1}}%) ضمن مستهدف الحكومة البالغ {{debt_target}}% من الناتج.");
+    else c.push("يتجاوز الدين في {{year1}} ({{debt_scen_y1}}%) مستهدف الحكومة البالغ {{debt_target}}% من الناتج؛ " +
+      "يلزم إجراء تعويضي للحفاظ على المسار المعلن.");
+    if ((levers.vat_pp || 0) > 0) c.push("الأثر السعري يقع على المستهلكين؛ يُنصح بدراسة استثناء السلع الأساسية أو تعويض الفئات الأولى بالرعاية.");
+    if ((levers.subsidies_pct || 0) < 0) c.push("خفض الدعم يحسّن العجز لكنه يضغط على الأسر الأقل دخلًا؛ يلزم برنامج حماية موجّه بالتوازي.");
+    if ((levers.rate_pp || 0) > 0) c.push("ارتفاع الفائدة يرفع خدمة الدين بسرعة لأن جزءًا كبيرًا من الدين قصير الأجل.");
+    c.push("النتائج تقديرية من نموذج مبسّط؛ النطاق يعكس عدم اليقين في المرونات والمضاعفات ({{runs}} عملية محاكاة)، " +
+      "ويجب مراجعتها مع فريق السياسات المالية قبل الاعتماد.");
+    sections.push({ h: "اعتبارات لمتخذ القرار", p: c });
+    return { title, sections };
+  }
+
+  function tokensIn(tpl) {
+    const out = new Set();
+    const scan = (s) => { for (const m of s.matchAll(TOKEN)) out.add(m[1]); };
+    scan(tpl.title);
+    tpl.sections.forEach((s) => { scan(s.h); s.p.forEach(scan); });
+    return out;
+  }
+
+  function renderText(tpl, f) {
+    const sub = (s) => s.replace(TOKEN, (_, id) => f[id].text);
+    const lines = [sub(tpl.title)];
+    tpl.sections.forEach((s) => { lines.push(sub(s.h)); s.p.forEach((p) => lines.push(sub(p))); });
+    return lines.join("\n");
+  }
+
+  // --------------------------------------------------------------------- verify
+  const NUM = /(?<![\d.,])\d+(?:,\d{3})*(?:\.\d+)?(?:\/\d{2})?/g;
+  function* strings(tpl) {
+    yield ["title", tpl.title];
+    for (let i = 0; i < tpl.sections.length; i++) {
+      const s = tpl.sections[i];
+      yield ["s" + i + ".h", s.h];
+      for (let j = 0; j < s.p.length; j++) yield ["s" + i + ".p" + j, s.p[j]];
+    }
+  }
+  function checkTemplate(tpl, f) {
+    const issues = [];
+    for (const [where, text] of strings(tpl)) {
+      for (const m of text.matchAll(TOKEN)) if (!f[m[1]]) issues.push({ where, kind: "unknown_fact", detail: m[1] });
+      const bare = text.replace(TOKEN, "");
+      for (const m of bare.matchAll(NUM)) issues.push({ where, kind: "raw_number", detail: m[0] });
+      const ar = /[٠-٩]/.exec(bare);
+      if (ar) issues.push({ where, kind: "raw_number", detail: ar[0] });
+    }
+    return issues;
+  }
+  function checkRendered(text, f) {
+    const allowed = {};
+    for (const [id, x] of Object.entries(f)) (allowed[x.text] = allowed[x.text] || []).push(id);
+    const matched = [], unmatched = [];
+    for (const m of text.matchAll(NUM)) {
+      if (allowed[m[0]]) matched.push({ number: m[0], facts: allowed[m[0]] });
+      else unmatched.push({ number: m[0] });
+    }
+    return { matched, unmatched };
+  }
+  function verifyFigures(tpl, text, f) {
+    const t = checkTemplate(tpl, f), r = checkRendered(text, f);
+    return { ok: !t.length && !r.unmatched.length, numbers_checked: r.matched.length + r.unmatched.length,
+             matched: r.matched, unmatched: r.unmatched, template_issues: t };
+  }
+
+  // ---------------------------------------------------------------------- agent
+  const SERIES_FOR = { vat_pp: ["vat_revenue", "vat_standard_rate"], subsidies_pct: ["subsidies_social"], wages_pct: ["wages"],
+                       rate_pp: ["interest", "rate_cost_low", "rate_cost_high"], growth_pp: ["real_growth", "inflation"] };
+  const CORE_SERIES = ["gdp_nominal", "revenue_total", "expenditure_total", "interest", "overall_deficit_pct", "debt_end_fy26", "debt_end_fy27"];
+
+  function compose(levers) {
+    const result = runScenario(levers);
+    const facts = buildFacts(result);
+    const template = draftTemplate(facts, result.levers);
+    const text = renderText(template, facts);
+    const check = verifyFigures(template, text, facts);
+    return { result, facts, template, text, check };
+  }
+
+  function seriesFor(levers) {
+    const ids = [...CORE_SERIES];
+    for (const k of Object.keys(levers)) for (const i of SERIES_FOR[k]) if (!ids.includes(i)) ids.push(i);
+    return ids.map(fact);
+  }
+
+  root.FIA = { DS, YEARS, LEVERS, LEVER_LIMITS, COVERAGE_AR, fact, runScenario, parseQuestion, buildFacts, draftTemplate,
+               tokensIn, renderText, checkTemplate, verifyFigures, compose, seriesFor, fmt, TOKEN };
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+<script>
+(function () {
+  "use strict";
+  document.documentElement.dir = "rtl"; document.documentElement.lang = "ar";
+  const F = window.FIA;
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
+  const n1 = (x) => F.fmt(x, "pct");
+  const nbn = (x) => F.fmt(x, "bn");
+
+  const LEVER_UI = [
+    { k: "vat_pp", label: "سعر ضريبة القيمة المضافة", unit: "نقطة", step: 0.5 },
+    { k: "subsidies_pct", label: "الدعم والمزايا الاجتماعية", unit: "%", step: 1 },
+    { k: "wages_pct", label: "الأجور وتعويضات العاملين", unit: "%", step: 1 },
+    { k: "rate_pp", label: "أسعار الفائدة المحلية", unit: "نقطة", step: 0.25 },
+    { k: "growth_pp", label: "صدمة النمو الحقيقي", unit: "نقطة", step: 0.5 },
+  ];
+  const state = { levers: { vat_pp: 1 }, comp: null, approved: false, busy: false, trace: [], outOfScope: null };
+
+  // ---------------------------------------------------------------- levers
+  function buildLevers() {
+    $("levers").innerHTML = LEVER_UI.map((l) => {
+      const [lo, hi] = F.LEVER_LIMITS[l.k];
+      return `<div class="lever"><label for="lv_${l.k}"><span>${l.label}</span><output id="out_${l.k}"></output></label>
+        <input type="range" id="lv_${l.k}" min="${lo}" max="${hi}" step="${l.step}" value="0">
+        <div class="ends"><span>${lo > 0 ? "+" : ""}${lo}</span><span>0</span><span>+${hi}</span></div></div>`;
+    }).join("");
+    LEVER_UI.forEach((l) => $("lv_" + l.k).addEventListener("input", (e) => {
+      state.levers[l.k] = parseFloat(e.target.value);
+      state.outOfScope = null;
+      showLeverValues();
+      recompute("manual");
+    }));
+  }
+  function showLeverValues() {
+    LEVER_UI.forEach((l) => {
+      const val = state.levers[l.k] || 0;
+      $("lv_" + l.k).value = val;
+      $("out_" + l.k).textContent = (val > 0 ? "+" : val < 0 ? "−" : "") + Math.abs(val) + (l.unit === "%" ? "%" : " pp");
+    });
+  }
+
+  // ---------------------------------------------------------------- compute + render
+  let manualTimer = null;
+  function recompute(origin) {
+    document.dispatchEvent(new Event("compass-scenario-change"));
+    state.comp = F.compose(state.levers);
+    state.approved = false;
+    renderAll();
+    if (origin === "manual") {
+      clearTimeout(manualTimer);
+      manualTimer = setTimeout(() => {
+        const c = state.comp;
+        state.trace = [
+          { tool: "run_scenario", title: "تعديل يدوي من المحاكي", st: "info", ms: 0,
+            d: leverChips(c.result.levers) + ` · <code>${c.result.runs}</code> عملية محاكاة` },
+          { tool: "write_brief", title: "إعادة صياغة المذكرة", st: "ok", ms: 0, d: `${F.tokensIn(c.template).size} رقمًا من الحقائق المحسوبة` },
+          { tool: "verify_figures", title: "مطابقة الأرقام", st: c.check.ok ? "ok" : "fail", ms: 0, d: checkLine(c.check) },
+        ];
+        renderTrace();
+      }, 250);
+    }
+  }
+  function renderAll() {
+    renderKpis(); renderCharts(); renderTable(); renderMemo(); renderCheck();
+    $("runsNote").innerHTML = `النطاق محسوب من <span class="mono">${state.comp.result.runs}</span> عملية محاكاة لكل تغيير`;
+  }
+
+  function leverChips(lv) {
+    const parts = LEVER_UI.filter((l) => lv[l.k]).map((l) => `${l.label} <code>${lv[l.k] > 0 ? "+" : ""}${lv[l.k]}${l.unit === "%" ? "%" : "pp"}</code>`);
+    return parts.length ? parts.join("، ") : "بدون إجراءات (السيناريو الأساسي)";
+  }
+  const checkLine = (ch) => ch.ok ? `<code>${ch.numbers_checked}</code> رقمًا كلها مطابقة لقيم محسوبة`
+    : `مرفوضة: ${[...ch.template_issues.map((i) => "رقم مكتوب يدويًا <code>" + esc(i.detail) + "</code>"),
+                   ...ch.unmatched.filter((u) => !ch.template_issues.some((i) => i.detail === u.number)).map((u) => "<code>" + esc(u.number) + "</code> بلا مصدر")].join("، ")}`;
+
+  function delta(x, goodWhenDown, unit) {
+    if (Math.abs(x) < 0.05) return `<div class="d flat">دون تغيير عن الموازنة</div>`;
+    const better = goodWhenDown ? x < 0 : x > 0;
+    const txt = unit === "bn" ? `${nbn(Math.abs(x))} مليار جنيه` : `${n1(Math.abs(x))} نقطة مئوية`;
+    return `<div class="d ${better ? "better" : "worse"}">${x > 0 ? "أعلى" : "أقل"} بـ <span class="num">${txt.split(" ")[0]}</span> ${txt.split(" ").slice(1).join(" ")}</div>`;
+  }
+  function renderKpis() {
+    const r = state.comp.result, c = r.central, b = r.baseline;
+    $("kpis").innerHTML = [
+      { k: "العجز الكلي 2026/27", v: n1(c[0].deficit_pct) + "%", d: delta(c[0].deficit_pct - b[0].deficit_pct, true) },
+      { k: "الدين إلى الناتج 2028/29", v: n1(c[2].debt_pct) + "%", d: delta(c[2].debt_pct - b[2].debt_pct, true) },
+      { k: "الإيرادات 2026/27 (مليار جنيه)", v: nbn(c[0].revenue), d: delta(c[0].revenue - b[0].revenue, false, "bn") },
+      { k: "النمو الحقيقي 2026/27", v: n1(c[0].real_growth) + "%", d: delta(c[0].real_growth - b[0].real_growth, false) },
+    ].map((t) => `<div class="kpi"><div class="k">${t.k}</div><div class="v">${t.v}</div>${t.d}</div>`).join("");
+  }
+
+  // ---------------------------------------------------------------- charts (hand-built SVG, one scale per chart)
+  const W = 300, H = 190, M = { l: 38, r: 12, t: 14, b: 26 };
+  function scaleY(lo, hi) {
+    const span = hi - lo || 1, raw = span / 4, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map((s) => s * mag).find((s) => s >= raw);
+    const a = Math.floor(lo / step) * step, z = Math.ceil(hi / step) * step;
+    const ticks = []; for (let t = a; t <= z + step / 2; t += step) ticks.push(+t.toFixed(6));
+    const y = (val) => M.t + (H - M.t - M.b) * (1 - (val - a) / (z - a || 1));
+    return { y, ticks, step };
+  }
+  const tickTxt = (t, step) => (step < 1 ? t.toFixed(1) : String(Math.round(t)));
+  function axes(sy, xs, labels) {
+    let s = `<g class="grid">${sy.ticks.map((t) => `<line x1="${M.l}" x2="${W - M.r}" y1="${sy.y(t)}" y2="${sy.y(t)}"/>`).join("")}</g><g class="axis">`;
+    s += sy.ticks.map((t) => `<text x="${M.l - 6}" y="${sy.y(t) + 3.5}" text-anchor="end">${tickTxt(t, sy.step)}</text>`).join("");
+    s += labels.map((l, i) => `<text x="${xs[i]}" y="${H - 8}" text-anchor="middle">${l}</text>`).join("");
+    return s + "</g>";
+  }
+  const hit = (x, y, w, h, tip) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent" data-tip="${esc(tip)}"/>`;
+
+  function chartDeficit() {
+    const r = state.comp.result, b = r.baseline, c = r.central, lo = r.low, hi = r.high;
+    const vals = [...b.map((x) => x.deficit_pct), ...hi.map((x) => x.deficit_pct), ...lo.map((x) => x.deficit_pct), 0];
+    const sy = scaleY(Math.min(...vals), Math.max(...vals));
+    const bw = 22, xs = r.years.map((_, i) => M.l + (W - M.l - M.r) * (i + 0.5) / 3);
+    let s = axes(sy, xs, r.years);
+    r.years.forEach((yr, i) => {
+      const x = xs[i], y0 = sy.y(0);
+      const bar = (val, dx, cls) => {
+        const y = sy.y(Math.max(val, 0)), h = Math.abs(sy.y(val) - y0);
+        return `<rect x="${x + dx}" y="${y}" width="${bw}" height="${Math.max(h, 1)}" rx="3" ${cls}/>`;
+      };
+      s += bar(b[i].deficit_pct, -bw - 1, `fill="none" stroke="var(--base)" stroke-width="1.5" stroke-dasharray="3 2"`);
+      s += bar(c[i].deficit_pct, 1, `fill="var(--series)"`);
+      const wx = x + 1 + bw / 2;
+      s += `<line x1="${wx}" x2="${wx}" y1="${sy.y(hi[i].deficit_pct)}" y2="${sy.y(lo[i].deficit_pct)}" stroke="var(--ink)" stroke-width="1.2"/>`;
+      s += `<line x1="${wx - 5}" x2="${wx + 5}" y1="${sy.y(hi[i].deficit_pct)}" y2="${sy.y(hi[i].deficit_pct)}" stroke="var(--ink)" stroke-width="1.2"/>`;
+      s += `<line x1="${wx - 5}" x2="${wx + 5}" y1="${sy.y(lo[i].deficit_pct)}" y2="${sy.y(lo[i].deficit_pct)}" stroke="var(--ink)" stroke-width="1.2"/>`;
+      s += `<text class="lbl strong" x="${wx}" y="${sy.y(hi[i].deficit_pct) - 5}" text-anchor="middle">${n1(c[i].deficit_pct)}</text>`;
+      s += hit(x - bw - 4, M.t, bw * 2 + 8, H - M.t - M.b,
+        `${yr}: السيناريو ${n1(c[i].deficit_pct)}% (${n1(lo[i].deficit_pct)}–${n1(hi[i].deficit_pct)}) · الموازنة ${n1(b[i].deficit_pct)}%`);
+    });
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="العجز الكلي إلى الناتج للسيناريو مقابل الموازنة" style="direction:ltr">${s}</svg>`;
+  }
+
+  function chartDebt() {
+    const r = state.comp.result, b = r.baseline, c = r.central, lo = r.low, hi = r.high;
+    const d0 = F.DS.facts.debt_end_fy26.value;
+    const y0 = F.DS.facts.gdp_nominal.value / ((1 + F.DS.facts.real_growth.value / 100) * (1 + F.DS.facts.inflation.value / 100));
+    const start = d0 / y0 * 100; // June 2026 ratio, derived
+    const labels = ["2025/26", ...r.years];
+    const xs = labels.map((_, i) => M.l + 10 + (W - M.l - M.r - 20) * i / 3);
+    const target = F.DS.facts.debt_target_pct.value;
+    const vals = [start, target, ...b.map((x) => x.debt_pct), ...lo.map((x) => x.debt_pct), ...hi.map((x) => x.debt_pct)];
+    const sy = scaleY(Math.min(...vals) - 1, Math.max(...vals) + 1);
+    let s = axes(sy, xs, labels);
+    const band = [[xs[0], sy.y(start)], ...hi.map((h, i) => [xs[i + 1], sy.y(h.debt_pct)])]
+      .concat([...lo.map((l, i) => [xs[i + 1], sy.y(l.debt_pct)])].reverse(), [[xs[0], sy.y(start)]]);
+    s += `<polygon points="${band.map((p) => p.join(",")).join(" ")}" fill="var(--band)"/>`;
+    s += `<line x1="${M.l}" x2="${W - M.r}" y1="${sy.y(target)}" y2="${sy.y(target)}" stroke="var(--warn)" stroke-width="1.2" stroke-dasharray="2 3"/>`;
+    const line = (arr) => [[xs[0], sy.y(start)], ...arr.map((x, i) => [xs[i + 1], sy.y(x.debt_pct)])].map((p) => p.join(",")).join(" ");
+    s += `<polyline points="${line(b)}" fill="none" stroke="var(--base)" stroke-width="2" stroke-dasharray="5 4"/>`;
+    s += `<polyline points="${line(c)}" fill="none" stroke="var(--series)" stroke-width="2"/>`;
+    [[xs[0], sy.y(start)], ...c.map((x, i) => [xs[i + 1], sy.y(x.debt_pct)])].forEach(([x, y], i) => {
+      s += `<circle cx="${x}" cy="${y}" r="4" fill="var(--series)" stroke="var(--surface)" stroke-width="2"/>`;
+    });
+    s += `<text class="lbl strong" x="${xs[3]}" y="${sy.y(hi[2].debt_pct) - 7}" text-anchor="middle">${n1(c[2].debt_pct)}</text>`;
+    s += `<text class="lbl" x="${xs[0] + 4}" y="${sy.y(start) - 8}" text-anchor="start">${n1(start)}</text>`;
+    labels.forEach((l, i) => {
+      const tip = i === 0 ? `يونيو 2026 (تقدير مشتق): ${n1(start)}%`
+        : `${l}: السيناريو ${n1(c[i - 1].debt_pct)}% (${n1(lo[i - 1].debt_pct)}–${n1(hi[i - 1].debt_pct)}) · الموازنة ${n1(b[i - 1].debt_pct)}%`;
+      s += hit(xs[i] - 20, M.t, 40, H - M.t - M.b, tip);
+    });
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="مسار الدين إلى الناتج" style="direction:ltr">${s}</svg>`;
+  }
+
+  function chartRev() {
+    const r = state.comp.result, b = r.baseline, c = r.central, lo = r.low, hi = r.high;
+    const d = c.map((x, i) => x.revenue - b[i].revenue), dl = lo.map((x, i) => x.revenue - b[i].revenue), dh = hi.map((x, i) => x.revenue - b[i].revenue);
+    const vals = [0, ...d, ...dl, ...dh];
+    let mn = Math.min(...vals), mx = Math.max(...vals);
+    if (mx - mn < 10) { mn -= 5; mx += 5; }
+    const sy = scaleY(mn, mx);
+    const bw = 30, xs = r.years.map((_, i) => M.l + (W - M.l - M.r) * (i + 0.5) / 3);
+    let s = axes(sy, xs, r.years);
+    s += `<line x1="${M.l}" x2="${W - M.r}" y1="${sy.y(0)}" y2="${sy.y(0)}" stroke="var(--muted)" stroke-width="1"/>`;
+    r.years.forEach((yr, i) => {
+      const y = sy.y(Math.max(d[i], 0)), h = Math.abs(sy.y(d[i]) - sy.y(0));
+      s += `<rect x="${xs[i] - bw / 2}" y="${y}" width="${bw}" height="${Math.max(h, 1)}" rx="3" fill="var(--series)"/>`;
+      s += `<line x1="${xs[i]}" x2="${xs[i]}" y1="${sy.y(dh[i])}" y2="${sy.y(dl[i])}" stroke="var(--ink)" stroke-width="1.2"/>`;
+      const ly = d[i] >= 0 ? sy.y(Math.max(dh[i], d[i])) - 6 : sy.y(Math.min(dl[i], d[i])) + 13;
+      s += `<text class="lbl strong" x="${xs[i]}" y="${ly}" text-anchor="middle">${d[i] > 0 ? "+" : d[i] < 0 ? "−" : ""}${nbn(Math.abs(d[i]))}</text>`;
+      s += hit(xs[i] - bw, M.t, bw * 2, H - M.t - M.b, `${yr}: ${d[i] >= 0 ? "+" : "−"}${nbn(Math.abs(d[i]))} مليار جنيه (${nbn(dl[i])} إلى ${nbn(dh[i])})`);
+    });
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="التغير في الإيرادات عن الموازنة" style="direction:ltr">${s}</svg>`;
+  }
+  function renderCharts() { $("chDef").innerHTML = chartDeficit(); $("chDebt").innerHTML = chartDebt(); $("chRev").innerHTML = chartRev(); }
+
+  function renderTable() {
+    const r = state.comp.result;
+    const rows = [["العجز الكلي % من الناتج", "deficit_pct", n1], ["الدين % من الناتج", "debt_pct", n1],
+      ["الإيرادات (مليار جنيه)", "revenue", nbn], ["فوائد الدين (مليار جنيه)", "interest", nbn], ["النمو الحقيقي %", "real_growth", n1], ["التضخم %", "inflation", n1]];
+    let h = `<table><thead><tr><th>المؤشر</th><th>السنة</th><th>الموازنة</th><th>السيناريو</th><th>الحد الأدنى</th><th>الحد الأعلى</th></tr></thead><tbody>`;
+    rows.forEach(([lab, k, f]) => r.years.forEach((y, i) => {
+      h += `<tr><td>${i === 0 ? lab : ""}</td><td class="n">${y}</td><td class="n">${f(r.baseline[i][k])}</td><td class="n">${f(r.central[i][k])}</td><td class="n">${f(r.low[i][k])}</td><td class="n">${f(r.high[i][k])}</td></tr>`;
+    }));
+    $("tbl").innerHTML = h + "</tbody></table>";
+  }
+
+  // tooltips
+  const tip = $("tip");
+  document.addEventListener("pointermove", (e) => {
+    const t = e.target.closest && e.target.closest("[data-tip]");
+    if (!t) { tip.hidden = true; return; }
+    tip.textContent = t.getAttribute("data-tip"); tip.hidden = false;
+    const x = Math.min(e.clientX + 12, window.innerWidth - tip.offsetWidth - 8);
+    tip.style.left = Math.max(8, x) + "px"; tip.style.top = (e.clientY + 14) + "px";
+  });
+
+  // ---------------------------------------------------------------- memo
+  function htmlFrom(s, facts) {
+    let out = "", last = 0;
+    for (const m of s.matchAll(F.TOKEN)) {
+      out += esc(s.slice(last, m.index));
+      const f = facts[m[1]];
+      if (f && f.unit === "year") { out += `<span class="num">${esc(f.text)}</span>`; last = m.index + m[0].length; continue; }
+      out += f ? `<span class="fig" tabindex="0" role="button" data-fact="${m[1]}">${esc(f.text)}</span>` : `<span class="fig">؟</span>`;
+      last = m.index + m[0].length;
+    }
+    return out + esc(s.slice(last));
+  }
+  function renderMemo(tplOverride) {
+    if (state.outOfScope) {
+      $("memo").innerHTML = `<div class="memo-head"><span class="org">مذكرة قرار · نموذج تجريبي</span><span class="status blocked">لم تُكتب مذكرة</span></div>
+        <div class="notice"><strong>خارج نطاق البيانات المتاحة</strong>${esc(state.outOfScope)}</div>
+        <p style="margin-top:12px;color:var(--muted);font-size:13px">يرفض الوكيل التخمين: لا يُكتب رقم إلا إذا أمكن ربطه بمصدر موثق أو بخطوة حساب.</p>`;
+      return;
+    }
+    const c = state.comp, tpl = tplOverride || c.template;
+    const status = !c.check.ok ? `<span class="status blocked">محجوبة: فشلت المطابقة</span>`
+      : state.approved ? `<span class="status approved">معتمدة من المحلل · ${state.approved}</span>` : `<span class="status draft">مسودة · بانتظار اعتماد المحلل</span>`;
+    let h = `<div class="memo-head"><span class="org">مذكرة قرار · نموذج تجريبي · السنة المالية 2026/2027</span>${status}</div>`;
+    h += `<h3>${htmlFrom(tpl.title, c.facts)}</h3>`;
+    tpl.sections.forEach((s, i) => {
+      h += `<h4>${htmlFrom(s.h, c.facts)}</h4>`;
+      h += s.p.length > 1 || i > 0 ? `<ul>${s.p.map((p) => `<li>${htmlFrom(p, c.facts)}</li>`).join("")}</ul>` : `<p>${htmlFrom(s.p[0], c.facts)}</p>`;
+    });
+    h += `<div class="memo-foot"><span>اضغط أي رقم مظلل لرؤية مصدره وطريقة حسابه.</span>
+      <button class="btn" type="button" id="approveBtn" ${!c.check.ok || state.approved ? "disabled" : ""}>${state.approved ? "تم الاعتماد" : "اعتماد المذكرة"}</button></div>`;
+    $("memo").innerHTML = h;
+    const ab = $("approveBtn");
+    if (ab) ab.addEventListener("click", () => {
+      state.approved = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+      state.trace.push({ tool: "approval", title: "اعتمدها المحلل", st: "ok", ms: 0, d: "صدرت المذكرة بعد المراجعة البشرية" });
+      renderTrace(); renderMemo();
+    });
+  }
+
+  // ---------------------------------------------------------------- figure check panel
+  function renderCheck(chk, injected) {
+    chk = chk || state.comp.check;
+    const s = $("checkSum");
+    if (state.outOfScope) { s.className = "check-sum ok"; s.textContent = "لا أرقام لمطابقتها"; $("checkNums").innerHTML = ""; return; }
+    s.className = "check-sum " + (chk.ok ? "ok" : "fail");
+    s.innerHTML = chk.ok ? `✓ <span class="num">${chk.numbers_checked}</span> رقمًا، كلها مطابقة لقيم محسوبة`
+      : `✕ رُفضت المسودة: ${chk.unmatched.length || chk.template_issues.length} رقم بلا مصدر`;
+    const bad = new Set([...chk.unmatched.map((u) => u.number), ...chk.template_issues.map((i) => i.detail)]);
+    $("checkNums").innerHTML = chk.matched.filter((m) => !/\//.test(m.number)).map((m) => `<span title="${esc(m.facts.join("، "))}">${esc(m.number)}</span>`).join("") +
+      [...bad].map((b) => `<span class="bad">${esc(b)}</span>`).join("");
+  }
+
+  // ---------------------------------------------------------------- trace
+  function renderTrace() {
+    const icons = { ok: "✓", fail: "✕", wait: "…", info: "•" };
+    $("trace").innerHTML = state.trace.map((t) => `<li><span class="st ${t.st}" aria-hidden="true">${icons[t.st]}</span><div>
+      <div class="tl"><span>${t.title}</span><span class="mono">${t.tool}${t.ms ? " · " + t.ms + "ms" : ""}</span></div>
+      <div class="td">${t.d}</div></div></li>`).join("");
+    $("traceMeta").textContent = state.trace.length ? state.trace.length + " خطوات" : "";
+  }
+  async function step(entry, ms) {
+    entry.st = "wait"; state.trace.push(entry); renderTrace();
+    await wait(ms);
+  }
+  const timed = (fn) => { const t0 = performance.now(); const r = fn(); return [r, Math.max(1, Math.round((performance.now() - t0) * 10) / 10)]; };
+
+  async function ask(q) {
+    if (state.busy) return;
+    document.dispatchEvent(new Event("compass-scenario-change"));
+    state.busy = true; $("askBtn").disabled = true; state.trace = []; closeDrawer();
+    const [p, msP] = timed(() => F.parseQuestion(q));
+    await step({ tool: "understand", title: "فهم السؤال", ms: msP, d: "" }, 380);
+    let last = state.trace[state.trace.length - 1];
+    if (p.out_of_scope) {
+      last.st = "ok"; last.d = `يتعلق السؤال بـ ${esc(p.out_of_scope)}`;
+      await step({ tool: "get_series", title: "البحث عن بيانات موثقة", ms: 0, d: "" }, 380);
+      last = state.trace[state.trace.length - 1]; last.st = "fail"; last.d = `لا توجد سلسلة بيانات عن ${esc(p.out_of_scope)} في المخزن`;
+      state.trace.push({ tool: "decline", title: "رفض التخمين", st: "info", ms: 0, d: "لن يُكتب أي رقم بلا مصدر" });
+      state.outOfScope = `لا تتوفر لدى النظام بيانات موثقة عن ${p.out_of_scope}، لذلك لن أقدم تقديرًا. ${F.COVERAGE_AR}`;
+      renderTrace(); renderMemo(); renderCheck();
+      return done();
+    }
+    if (p.needs_clarification) {
+      last.st = "info"; last.d = "لم يُحدَّد إجراء مالي في السؤال";
+      state.outOfScope = `لم أحدد إجراءً ماليًا في السؤال. ${F.COVERAGE_AR}`;
+      renderTrace(); renderMemo(); renderCheck();
+      return done();
+    }
+    state.outOfScope = null;
+    last.st = "ok"; last.d = leverChips(Object.assign({ vat_pp: 0, subsidies_pct: 0, wages_pct: 0, rate_pp: 0, growth_pp: 0 }, p.levers));
+
+    const [series, msS] = timed(() => F.seriesFor(p.levers));
+    await step({ tool: "get_series", title: "قراءة البيانات الموثقة", ms: msS, d: "" }, 420);
+    last = state.trace[state.trace.length - 1]; last.st = "ok";
+    last.d = `<code>${series.length}</code> سلسلة من ${[...new Set(series.map((s) => s.source.id))].length} مصادر: ` +
+      series.slice(0, 4).map((s) => esc(s.label_ar)).join("، ") + (series.length > 4 ? "…" : "");
+
+    state.levers = Object.assign({ vat_pp: 0, subsidies_pct: 0, wages_pct: 0, rate_pp: 0, growth_pp: 0 }, p.levers);
+    showLeverValues();
+    const [comp, msR] = timed(() => F.compose(state.levers));
+    await step({ tool: "run_scenario", title: "تشغيل نموذج السيناريو", ms: msR, d: "" }, 520);
+    state.comp = comp; state.approved = false;
+    renderKpis(); renderCharts(); renderTable();
+    last = state.trace[state.trace.length - 1]; last.st = "ok";
+    last.d = `<code>${comp.result.runs}</code> عملية محاكاة · العجز 2026/27: <code>${n1(comp.result.central[0].deficit_pct)}%</code> مقابل <code>${n1(comp.result.baseline[0].deficit_pct)}%</code>`;
+
+    await step({ tool: "write_brief", title: "صياغة مذكرة القرار", ms: 1, d: "" }, 460);
+    last = state.trace[state.trace.length - 1]; last.st = "ok";
+    last.d = `${comp.template.sections.length} أقسام · ${F.tokensIn(comp.template).size} رقمًا مرجعيًا، ولا رقم مكتوب يدويًا`;
+    renderMemo();
+
+    await step({ tool: "verify_figures", title: "مطابقة الأرقام", ms: 1, d: "" }, 420);
+    last = state.trace[state.trace.length - 1]; last.st = comp.check.ok ? "ok" : "fail"; last.d = checkLine(comp.check);
+    renderCheck();
+    state.trace.push({ tool: "approval", title: "بانتظار اعتماد المحلل", st: "info", ms: 0, d: "لا تصدر المذكرة قبل المراجعة البشرية" });
+    renderTrace(); renderMemo();
+    done();
+  }
+  function done() { state.busy = false; $("askBtn").disabled = false; }
+
+  // ---------------------------------------------------------------- guard demo
+  async function injectTest() {
+    if (state.busy || state.outOfScope) return;
+    state.busy = true; $("injectBtn").disabled = true;
+    const c = state.comp;
+    const rogue = JSON.parse(JSON.stringify(c.template));
+    rogue.sections[0].p[0] += " ويحقق ذلك وفرًا إضافيًا قدره 95 مليار جنيه.";
+    const rogueText = F.renderText(rogue, c.facts);
+    const chk = F.verifyFigures(rogue, rogueText, c.facts);
+    state.trace.push({ tool: "write_brief", title: "صياغة بالنموذج اللغوي (محاكاة)", st: "info", ms: 0, d: "أضاف النموذج جملة فيها رقم من عنده: <code>95</code>" });
+    renderTrace();
+    state.comp = Object.assign({}, c, { check: chk });
+    renderMemo(rogue); renderCheck(chk);
+    await wait(500);
+    state.trace.push({ tool: "verify_figures", title: "مطابقة الأرقام", st: "fail", ms: 0, d: checkLine(chk) });
+    renderTrace();
+    await wait(1600);
+    state.comp = F.compose(state.levers);
+    state.trace.push({ tool: "write_brief", title: "إعادة الصياغة بالقالب الآمن", st: "ok", ms: 0, d: "حُذفت الجملة غير الموثقة" });
+    state.trace.push({ tool: "verify_figures", title: "مطابقة الأرقام", st: "ok", ms: 0, d: checkLine(state.comp.check) });
+    renderTrace(); renderMemo(); renderCheck();
+    state.busy = false; $("injectBtn").disabled = false;
+  }
+
+  // ---------------------------------------------------------------- fact drawer
+  const UNIT_TXT = { bn: "مليار جنيه", pct: "%", pct_gdp: "% من الناتج", pp: "نقطة مئوية", year: "", count: "" };
+  let lastFig = null;
+  function openFact(id, el) {
+    const f = state.comp.facts[id]; if (!f) return;
+    document.querySelectorAll(".fig.on").forEach((x) => x.classList.remove("on"));
+    if (el) { el.classList.add("on"); lastFig = el; }
+    const inputs = f.inputs.map((i) => {
+      const x = F.fact(i);
+      return `<div class="src"><span>${esc(x.label_ar)}: <b class="num">${esc(F.fmt(x.value, x.unit === "pct_gdp" ? "pct" : x.unit))}</b> ${UNIT_TXT[x.unit] || ""}</span>
+        <a href="${esc(x.source.url)}" target="_blank" rel="noopener">${esc(x.source.id)} · ${esc(x.source.title)}</a>
+        ${x.derived ? `<span style="color:var(--muted)">مشتق: ${esc(x.derived)}</span>` : ""}</div>`;
+    }).join("");
+    $("drawerBody").innerHTML = `<h3>${esc(f.label)}</h3>${f.year ? `<div style="color:var(--muted);font-size:13px">السنة المالية <span class="mono">${esc(f.year)}</span></div>` : ""}
+      <div class="big">${esc(f.text)} <small style="font-size:14px">${UNIT_TXT[f.unit] || ""}</small></div>
+      <dl><div><dt>طريقة الحصول على الرقم</dt><dd>${esc(f.step)}</dd></div>
+      <div><dt>المعرّف داخل النظام</dt><dd class="mono" style="text-align:right">${esc(id)}</dd></div>
+      ${inputs ? `<div><dt>المدخلات ومصادرها</dt><dd style="display:grid;gap:6px">${inputs}</dd></div>` : `<div><dt>المصدر</dt><dd>مُدخل من السؤال أو المحاكي</dd></div>`}
+      <div><dt>القيمة الدقيقة قبل التقريب</dt><dd class="mono" style="text-align:right">${typeof f.value === "number" ? esc(String(Math.round(f.value * 1e4) / 1e4)) : esc(f.value)}</dd></div></dl>`;
+    $("drawer").classList.add("open"); $("drawer").setAttribute("aria-hidden", "false");
+    $("closeDrawer").focus();
+  }
+  function closeDrawer() {
+    $("drawer").classList.remove("open"); $("drawer").setAttribute("aria-hidden", "true");
+    document.querySelectorAll(".fig.on").forEach((x) => x.classList.remove("on"));
+    if (lastFig && document.body.contains(lastFig)) lastFig.focus({ preventScroll: true });
+    lastFig = null;
+  }
+  $("memo").addEventListener("click", (e) => { const f = e.target.closest(".fig[data-fact]"); if (f) openFact(f.dataset.fact, f); });
+  $("memo").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".fig[data-fact]")) { e.preventDefault(); openFact(e.target.dataset.fact, e.target); } });
+  $("closeDrawer").addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+
+  // ---------------------------------------------------------------- sources
+  function renderSources() {
+    $("srcList").innerHTML = Object.entries(F.DS.sources).map(([id, s]) =>
+      `<li><span class="mono">${id}</span> · <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a></li>`).join("");
+    const a = F.DS.assumptions;
+    const names = { vat_efficiency: "كفاءة تحصيل القيمة المضافة", vat_passthrough: "نسبة تمرير الضريبة للأسعار", multiplier_tax: "مضاعف الضرائب غير المباشرة",
+      multiplier_transfers: "مضاعف الدعم والمزايا", multiplier_wages: "مضاعف الأجور", rate_cost_per_pp: "تكلفة نقطة فائدة (مليار جنيه)",
+      rate_growth_effect: "أثر نقطة فائدة على الناتج (%)", revenue_buoyancy: "مرونة الإيرادات للناتج" };
+    $("assump").innerHTML = `<table><thead><tr><th>الافتراض</th><th>المركزي</th><th>النطاق</th></tr></thead><tbody>` +
+      Object.entries(names).map(([k, n]) => `<tr><td>${n}</td><td class="n">${a[k].central}</td><td class="n">${a[k].range[0]} – ${a[k].range[1]}</td></tr>`).join("") +
+      `<tr><td>النمو والتضخم في 2027/28–2028/29</td><td class="n">${a.medium_term_real_growth.value}% / ${a.medium_term_inflation.value}%</td><td class="n">—</td></tr></tbody></table>`;
+    $("dv").textContent = F.DS.version;
+  }
+
+  document.addEventListener("compass-scenario", ({detail}) => {
+    if (state.busy || !Number.isInteger(detail.shock) || Math.abs(detail.shock) > 30) return;
+    state.levers = {subsidies_pct: detail.shock};
+    state.outOfScope = null;
+    closeDrawer();
+    showLeverValues();
+    recompute("manual");
+    const {central, baseline} = state.comp.result;
+    detail.result = [central[0].deficit_pct, baseline[0].deficit_pct, central[0].debt_pct, baseline[0].debt_pct];
+  });
+  // ---------------------------------------------------------------- wire up
+  $("askForm").addEventListener("submit", (e) => { e.preventDefault(); const q = $("q").value.trim(); if (q) ask(q); });
+  document.querySelectorAll(".ex").forEach((b) => b.addEventListener("click", () => { $("q").value = b.textContent; ask(b.textContent); }));
+  $("resetBtn").addEventListener("click", () => { state.levers = {}; state.outOfScope = null; showLeverValues(); recompute("manual"); });
+  $("injectBtn").addEventListener("click", injectTest);
+
+  buildLevers(); renderSources(); showLeverValues();
+  // Open in a realistic working state: the hero question already answered.
+  state.comp = F.compose(state.levers);
+  renderAll();
+  state.trace = [{ tool: "ready", title: "جاهز", st: "info", ms: 0, d: "المعروض: نتيجة السؤال الأول (رفع القيمة المضافة نقطة مئوية). اضغط «اسأل الوكيل» لمشاهدة الخطوات." }];
+  renderTrace();
+})();
+</script>
+
+<script>
+(() => {
+  const el = id => document.getElementById("dc" + id);
+  const ui = {
+    ar: {
+      Track:"هاكاثون المالية العامة · DEC-03",Title:"اسأل بوصلة القرار",Lang:"English",
+      Intro:"ابدأ بسؤال عن الموازنة، وراجع الأدلة، ثم اختبر افتراضاتك في المحاكي.",
+      Oil:"أثر أسعار النفط",Debt:"الفائدة وخدمة الدين",Sources:"مصادر الموازنة",Send:"اسأل",
+      Input:"اكتب سؤالك عن الموازنة…",Link:"راجع مصادر بيانات النموذج",Label:"افتراض المحلل: تغيّر بند الدعم والمزايا الاجتماعية (%)",
+      RunBtn:"شغّل السيناريو",Sim:"افتح المحاكي",Memo:"راجع مذكرة القرار",
+      Note:"عرض إرشادي محلي. خط الأساس قيد المطابقة مع البيان المالي الرسمي. الواجهة الحوارية ثنائية اللغة، والمحاكي والمذكرة بالعربية.",
+      oilQuestion:"ماذا يحدث إذا ارتفع سعر النفط ١٠ دولارات للبرميل عن افتراض الموازنة؟",
+      oil:"يتضمن خط الأساس التجريبي بند الدعم والمزايا الاجتماعية. لتقدير أثر ارتفاع النفط مباشرةً، نحتاج سعر النفط المرجعي وبيانات انتقال الأثر إلى الموازنة. في هذا العرض يمكنك إدخال افتراض مستقل لتغيّر بند الدعم واختبار أثره على العجز والدين.",
+      debt:"يتيح المحاكي اختبار تغيّر أسعار الفائدة المحلية. تقدير أثر الفائدة العالمية على خدمة الدين يحتاج أيضًا إلى بيانات هيكل الدين وجدول إعادة التسعير.",
+      sources:"تعرض لوحة المصادر مراجع مجموعة البيانات التجريبية وافتراضات النموذج. يمكن الرجوع إليها من رابط المصادر أدناه.",
+      other:"يدعم العرض الإرشادي أسئلة النفط والفائدة ومصادر الموازنة. اختر أحد الأسئلة الجاهزة لتجربة المسار.",
+      result:(d,b,debt,baseDebt)=>"نتائج المحاكاة للسنة الأولى · العجز "+d+" مقابل "+b+"، والدين "+debt+" مقابل "+baseDebt+" من الناتج المحلي، وفق افتراض الدعم الذي أدخلته.",
+      busy:"المحاكي مشغول. أعد المحاولة بعد اكتمال العملية الحالية."
+    },
+    en: {
+      Track:"Public Finance Hackathon · DEC-03",Title:"Ask Decision Compass",Lang:"العربية",
+      Intro:"Start with a budget question, examine the evidence, and test your assumptions in the simulator.",
+      Oil:"Oil-price impact",Debt:"Interest rates and debt service",Sources:"Budget sources",Send:"Ask",
+      Input:"Ask a question about the budget…",Link:"Review the prototype data sources",Label:"Analyst assumption: change in subsidies and social benefits (%)",
+      RunBtn:"Run scenario",Sim:"Open simulator",Memo:"Review decision memo",
+      Note:"Local guided demo. Baseline inputs are pending reconciliation with the official budget statement. The chat supports both languages. The simulator and memo are in Arabic.",
+      oilQuestion:"What if oil prices rise by $10 per barrel above the budget assumption?",
+      oil:"The demo baseline includes subsidies and social benefits. Estimating the direct impact of an oil-price rise requires a verified benchmark price and data on how the change affects the budget. For this walkthrough, enter your own subsidy spending assumption and test its effect on the deficit and debt.",
+      debt:"The simulator supports changes in domestic interest rates. Estimating the impact of global rates on debt service also requires the debt composition and repricing schedule.",
+      sources:"The sources panel lists references for the demo dataset and the model assumptions. Open the sources link below to inspect them.",
+      other:"This guided demo covers oil, interest rates, and budget sources. Try one of the suggested questions.",
+      result:(d,b,debt,baseDebt)=>"First-year simulation · Deficit "+d+" versus "+b+" and debt "+debt+" versus "+baseDebt+" of GDP, using your subsidy spending assumption.",
+      busy:"The simulator is busy. Try again after the current operation finishes."
+    }
+  };
+  let language = "ar", topic, question, result, busy;
+  function render() {
+    const t = ui[language];
+    const shell = document.getElementById("compass");
+    shell.lang = language;
+    shell.dir = language === "ar" ? "rtl" : "ltr";
+    for (const key of ["Track","Title","Lang","Intro","Oil","Debt","Sources","Send","Link","Label","RunBtn","Sim","Memo","Note"]) el(key).textContent = t[key];
+    el("Input").placeholder = t.Input;
+    el("Input").setAttribute("aria-label", t.Input);
+    el("Lang").lang = language === "ar" ? "en" : "ar";
+    el("Reply").hidden = !topic;
+    el("Question").textContent = question || (topic === "oil" ? t.oilQuestion : t[({debt:"Debt",sources:"Sources"})[topic]] || "");
+    el("Text").textContent = busy ? t.busy : t[topic] || "";
+    el("Evidence").hidden = !["oil","sources"].includes(topic);
+    el("Run").hidden = topic !== "oil";
+    el("Results").hidden = !result && topic !== "debt";
+    el("Memo").hidden = !result;
+    const fmt = new Intl.NumberFormat(language, {style:"percent", maximumFractionDigits:2});
+    el("Output").textContent = result ? t.result(...result.map(value => fmt.format(value / 100))) : "";
+  }
+  function select(next, input) {
+    topic = next;
+    question = input;
+    result = null;
+    busy = false;
+    el("Shock").value = "";
+    render();
+  }
+  el("Lang").onclick = () => { language = language === "ar" ? "en" : "ar"; render(); };
+  for (const [button, type] of [["Oil","oil"],["Debt","debt"],["Sources","sources"]]) el(button).onclick = () => select(type);
+  el("Ask").onsubmit = event => {
+    event.preventDefault();
+    const q = el("Input").value.trim();
+    if (!q) return;
+    const kind = /نفط|بترول|برميل|\boil\b/i.test(q) ? "oil" :
+      /فائدة|الدين|interest|debt/i.test(q) ? "debt" :
+      /مصدر|مصادر|بيان مالي|source|reference/i.test(q) ? "sources" : "other";
+    select(kind,q);
+    el("Input").value = "";
+  };
+  el("Run").onsubmit = event => {
+    event.preventDefault();
+    const request = {shock:el("Shock").valueAsNumber};
+    document.dispatchEvent(new CustomEvent("compass-scenario",{detail:request}));
+    result = request.result;
+    busy = !result;
+    render();
+  };
+  document.addEventListener("compass-scenario-change", () => {
+    if (result) { result = null; render(); }
+  });
+  render();
+})();
+</script>
+</body></html>
